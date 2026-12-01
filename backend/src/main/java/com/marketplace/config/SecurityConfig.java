@@ -56,7 +56,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
 
                         .requestMatchers("/api/cart/**").authenticated()
->>>>>>> origin/origin/khang/cart
+
                         .requestMatchers(
                                 "/swagger-ui.html",
                                 "/swagger-ui/**",
