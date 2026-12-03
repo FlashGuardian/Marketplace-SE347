@@ -16,6 +16,10 @@ spring:
       hibernate:
         dialect: org.hibernate.dialect.MySQLDialect
         format_sql: true
+    servlet:
+      multipart:
+        max-file-size: 5MB
+        max-request-size: 30MB
 
 server:
   port: 8080
@@ -27,3 +31,5 @@ app:
     secret: ${JWT_SECRET:change-this-development-secret-before-production-change-this-value}
     access-token-expiration-ms: ${JWT_ACCESS_EXPIRATION_MS:900000}
     refresh-token-expiration-ms: ${JWT_REFRESH_EXPIRATION_MS:604800000}
+  upload:
+    dir: ${UPLOAD_DIR:uploads}

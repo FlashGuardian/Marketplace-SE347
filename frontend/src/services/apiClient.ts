@@ -11,4 +11,22 @@ apiClient.interceptors.request.use((config) => {
     return config;
 });
 
+apiClient.interceptors.response.use(
+    (response) => response,
+    (error) => {
+        const status = error.response?.status;
+        const data = error.response?.data;
+        const message =
+            data?.message ?? data?.error ?? (error.request ? "Không kết nối được máy chủ" : error.message);
+
+        if (status === 401 && window.location.pathname !== "/login") {
+            localStorage.removeItem("token");
+            localStorage.removeItem("refreshToken");
+            localStorage.removeItem("cho2hand.auth.user");
+            window.location.href = "/login";
+        }
+        return Promise.reject({ status, message, data });
+    }
+);
+
 export default apiClient;
