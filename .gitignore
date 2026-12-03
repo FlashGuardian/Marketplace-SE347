@@ -1,5 +1,6 @@
 # Java / Maven
 backend/target/
+backend/uploads/
 *.class
 
 # IDE
@@ -22,3 +23,7 @@ frontend/build/
 **/application-local.properties
 
 .vs/
+
+*.log
+
+*.log

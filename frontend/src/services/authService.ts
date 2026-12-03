@@ -1,9 +1,29 @@
-import type { LoginCredentials, AuthUser } from '../types/auth';
-import { mockAuthService } from './mockAuthService';
+import type { AuthUser, LoginCredentials } from '../types/auth';
+import apiClient from './apiClient';
 
-/** Frontend-only demo adapter. Replace this adapter with the real API when backend auth is ready. */
+const USER_KEY = 'cho2hand.auth.user';
+const clear = () => ['token', 'refreshToken', USER_KEY].forEach((k) => localStorage.removeItem(k));
+
 export const authService = {
-  login: ({ email, password }: LoginCredentials): Promise<AuthUser> => mockAuthService.login(email, password),
-  getSession: (): AuthUser | null => mockAuthService.getSession(),
-  logout: (): void => mockAuthService.logout(),
+    async login({ email, password }: LoginCredentials): Promise<AuthUser> {
+        try {
+            const { data } = await apiClient.post('/auth/login', { email, password });
+            const user: AuthUser = { id: data.userId, email: data.email, displayName: data.displayName, role: data.role };
+            localStorage.setItem('token', data.accessToken);
+            localStorage.setItem('refreshToken', data.refreshToken);
+            localStorage.setItem(USER_KEY, JSON.stringify(user));
+            return user;
+        } catch (e) {
+            throw new Error((e as { message?: string }).message ?? 'Đăng nhập thất bại');
+        }
+    },
+    getSession(): AuthUser | null {
+        try { return JSON.parse(localStorage.getItem(USER_KEY) ?? 'null'); } catch { return null; }
+    },
+    logout(): void {
+        const token = localStorage.getItem('token');
+        const refreshToken = localStorage.getItem('refreshToken');
+        apiClient.post('/auth/logout', { refreshToken }, { headers: { Authorization: `Bearer ${token}` } }).catch(() => { });
+        clear();
+    },
 };

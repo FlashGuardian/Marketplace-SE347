@@ -2,6 +2,11 @@ import apiClient from './apiClient';
 import type { Cart, CartPreview, CartItem } from '../types/cart';
 
 export const cartService = {
+    async addItem(productId: number): Promise<CartItem> {
+        const response = await apiClient.post<CartItem>('/cart/items', { productId });
+        return response.data;
+    },
+
   async getCart(): Promise<Cart> {
     const response = await apiClient.get<Cart>('/cart');
     return response.data;
