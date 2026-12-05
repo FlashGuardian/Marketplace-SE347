@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Alert, Button, Empty, Spin, Tag, message } from 'antd';
-import { MessageOutlined, PictureOutlined, ShoppingCartOutlined } from '@ant-design/icons';
+import { FlagOutlined, MessageOutlined, PictureOutlined, ShoppingCartOutlined } from '@ant-design/icons';
 import { useNavigate, useParams } from 'react-router-dom';
 import { conditionLabel, formatPrice } from '../../components/common/productLabels';
+import ReportProductModal from '../../components/report/ReportProductModal';
 import { useAuth } from '../../contexts/useAuth';
 import { cartService } from '../../services/cartService';
 import { apiErrorMessage, productService, type ProductDetail } from '../../services/productService';
@@ -18,6 +19,7 @@ export default function ProductDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState(0);
   const [adding, setAdding] = useState(false);
+  const [reporting, setReporting] = useState(false);
 
   useEffect(() => {
     const id = Number(productId);
@@ -35,6 +37,14 @@ export default function ProductDetailPage() {
       .catch((e) => (e?.response?.status === 404 ? setNotFound(true) : setError('Không tải được sản phẩm. Vui lòng thử lại.')))
       .finally(() => setLoading(false));
   }, [productId]);
+
+  const openReport = () => {
+    if (!user) {
+      navigate('/login');
+      return;
+    }
+    setReporting(true);
+  };
 
   const addToCart = async () => {
     if (!product) return;
@@ -108,8 +118,10 @@ export default function ProductDetailPage() {
             {isOwner ? 'Sản phẩm của bạn' : 'Thêm vào giỏ'}
           </Button>
           <Button size="large" icon={<MessageOutlined />} disabled={isOwner} onClick={() => navigate('/chat')}>Chat người bán</Button>
+          <Button size="large" icon={<FlagOutlined />} disabled={isOwner} onClick={openReport}>Báo cáo</Button>
         </div>
       </div>
+      <ReportProductModal open={reporting} productId={product.id} productName={product.name} onClose={() => setReporting(false)} />
     </div>
   );
 }

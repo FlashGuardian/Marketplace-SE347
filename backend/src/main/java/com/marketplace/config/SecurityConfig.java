@@ -60,6 +60,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/products").authenticated()
 
                         .requestMatchers("/api/my/**").authenticated()
+                        .requestMatchers("/api/reports/**").authenticated()
 
                         .requestMatchers(
                                 "/swagger-ui.html",
@@ -78,6 +79,10 @@ public class SecurityConfig {
                 .defaultAuthenticationEntryPointFor(
                        new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
                        new AntPathRequestMatcher("/api/my/**")
+                )
+                .defaultAuthenticationEntryPointFor(
+                        new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
+                        new AntPathRequestMatcher("/api/reports/**")
                 )
                 .defaultAuthenticationEntryPointFor(
                         new Http403ForbiddenEntryPoint(),
