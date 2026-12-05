@@ -35,15 +35,19 @@ export const categoryService = {
   },
 };
 
-// Lấy mã lỗi và thông báo tiếng Việt từ phản hồi lỗi {code, message, fields?} của backend.
+// Lấy mã lỗi và thông báo tiếng Việt từ lỗi của apiClient: {status, message, data}, trong đó data là
+// phản hồi {code, message, fields?} của backend. Vẫn đọc được dạng lỗi axios gốc (error.response).
 export function readApiError(error: unknown): { status?: number; code?: string; message: string } {
-  const response = (error as { response?: { status?: number; data?: ApiErrorBody } })?.response;
-  if (!response) return { message: 'Không kết nối được máy chủ. Vui lòng thử lại.' };
-  if (response.status === 401) return { status: 401, message: 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.' };
-  if (response.status === 403) return { status: 403, message: 'Bạn không có quyền thực hiện thao tác này.' };
-  return {
-    status: response.status,
-    code: response.data?.code,
-    message: response.data?.message ?? 'Có lỗi xảy ra, vui lòng thử lại.',
+  const e = error as {
+    status?: number;
+    message?: string;
+    data?: ApiErrorBody;
+    response?: { status?: number; data?: ApiErrorBody };
   };
+  const status = e?.status ?? e?.response?.status;
+  const data = e?.data ?? e?.response?.data;
+  if (status === undefined && !data) return { message: 'Không kết nối được máy chủ. Vui lòng thử lại.' };
+  if (status === 401) return { status: 401, message: 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.' };
+  if (status === 403) return { status: 403, message: 'Bạn không có quyền thực hiện thao tác này.' };
+  return { status, code: data?.code, message: data?.message ?? e?.message ?? 'Có lỗi xảy ra, vui lòng thử lại.' };
 }

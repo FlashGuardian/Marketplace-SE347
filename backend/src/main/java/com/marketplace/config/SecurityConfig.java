@@ -57,6 +57,10 @@ public class SecurityConfig {
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
 
                         .requestMatchers("/api/cart/**").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/products").authenticated()
+
+                        .requestMatchers("/api/my/**").authenticated()
+                        .requestMatchers("/api/reports/**").authenticated()
 
                         .requestMatchers(
                                 "/swagger-ui.html",
@@ -67,7 +71,20 @@ public class SecurityConfig {
                 .exceptionHandling(exceptions -> exceptions.defaultAuthenticationEntryPointFor(
                         new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
                         new AntPathRequestMatcher("/api/cart/**")
-                ).defaultAuthenticationEntryPointFor(
+                )
+                .defaultAuthenticationEntryPointFor(
+                        new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
+                        new AntPathRequestMatcher("/api/products", "POST")
+                )
+                .defaultAuthenticationEntryPointFor(
+                       new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
+                       new AntPathRequestMatcher("/api/my/**")
+                )
+                .defaultAuthenticationEntryPointFor(
+                        new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
+                        new AntPathRequestMatcher("/api/reports/**")
+                )
+                .defaultAuthenticationEntryPointFor(
                         new Http403ForbiddenEntryPoint(),
                         AnyRequestMatcher.INSTANCE
                 ))
