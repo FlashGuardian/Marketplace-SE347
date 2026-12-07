@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, Button, Empty, Spin, Tag, message } from 'antd';
 import { FlagOutlined, MessageOutlined, PictureOutlined, ShoppingCartOutlined } from '@ant-design/icons';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, Link } from 'react-router-dom';
 import { conditionLabel, formatPrice } from '../../components/common/productLabels';
 import ReportProductModal from '../../components/report/ReportProductModal';
 import { useAuth } from '../../contexts/useAuth';
@@ -104,7 +104,7 @@ export default function ProductDetailPage() {
         <h1 className="m-0 text-2xl font-bold">{product.name}</h1>
         <div className="text-3xl font-bold text-blue-600">{formatPrice(product.price)}</div>
         <div className="text-sm text-slate-600">
-          <div>Người bán: <strong>{product.seller.fullName}</strong></div>
+          <div>Người bán: <strong>{product.seller.fullName}</strong> · <Link to={`/users/${product.seller.id}/reviews`}>Xem đánh giá</Link></div>
           {product.pickupLocation && <div>Địa điểm giao nhận: {product.pickupLocation}</div>}
           <div>Đăng ngày: {new Date(product.createdAt).toLocaleDateString('vi-VN')}</div>
         </div>

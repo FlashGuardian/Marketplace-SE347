@@ -6,6 +6,7 @@ import AdminRoute from './AdminRoute';
 import HomePage from '../pages/public/HomePage';
 import SearchPage from '../pages/public/SearchPage';
 import ProductDetailPage from '../pages/public/ProductDetailPage';
+import UserReviewsPage from '../pages/public/UserReviewsPage';
 import LoginPage from '../pages/auth/LoginPage';
 import RegisterPage from '../pages/auth/RegisterPage';
 import UserPage from '../pages/user/UserPage';
@@ -22,7 +23,7 @@ import EditProductPage from '../pages/seller/EditProductPage';
 export default function AppRouter() {
     return <BrowserRouter><Routes>
         <Route element={<MainLayout />}>
-            <Route index element={<HomePage />} /><Route path="search" element={<SearchPage />} /><Route path="products/:productId" element={<ProductDetailPage />} />
+            <Route index element={<HomePage />} /><Route path="search" element={<SearchPage />} /><Route path="products/:productId" element={<ProductDetailPage />} /><Route path="users/:id/reviews" element={<UserReviewsPage />} />
             <Route path="login" element={<LoginPage />} /><Route path="register" element={<RegisterPage />} />
             <Route element={<ProtectedRoute allowedRoles={['USER']} />}>
                 <Route path="cart" element={<CartPage />} /><Route path="checkout" element={<UserPage />} />
