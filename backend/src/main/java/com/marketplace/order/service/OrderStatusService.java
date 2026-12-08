@@ -4,7 +4,9 @@ import com.marketplace.order.model.Order;
 import com.marketplace.order.model.OrderStatus;
 import com.marketplace.order.model.OrderStatusHistory;
 import com.marketplace.order.repository.OrderRepository;
+import com.marketplace.notification.service.OrderNotifier;
 import com.marketplace.order.repository.OrderStatusHistoryRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,10 +17,17 @@ public class OrderStatusService {
 
     private final OrderRepository orderRepository;
     private final OrderStatusHistoryRepository historyRepository;
+    private OrderNotifier notifier;
 
     public OrderStatusService(OrderRepository orderRepository, OrderStatusHistoryRepository historyRepository) {
         this.orderRepository = orderRepository;
         this.historyRepository = historyRepository;
+    }
+
+    /** Tùy chọn: không có thì không gửi thông báo (ví dụ khi kiểm thử không có Spring). Không đổi constructor. */
+    @Autowired(required = false)
+    void setNotifier(OrderNotifier notifier) {
+        this.notifier = notifier;
     }
 
     @Transactional
@@ -41,7 +50,11 @@ public class OrderStatusService {
         OrderStatusHistory history = new OrderStatusHistory(
                 orderId, from, to, actorUserId, reason, changedAt
         );
-        return historyRepository.save(history);
+        OrderStatusHistory saved = historyRepository.save(history);
+        if (notifier != null) {
+            notifier.onTransition(order, from, to, actorUserId, reason);
+        }
+        return saved;
     }
 
     private void validateActor(Order order, OrderStatus from, OrderStatus to, Long actorUserId) {
