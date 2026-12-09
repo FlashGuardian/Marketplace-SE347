@@ -1,16 +1,20 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Button, Checkbox, Empty, Modal, Spin } from 'antd';
 import { DeleteOutlined, ShoppingCartOutlined } from '@ant-design/icons';
+import { useNavigate } from 'react-router-dom';
 import type { Cart } from '../../types/cart';
+import { appRoutes } from '../../config/appRoutes';
 import { cartService } from '../../services/cartService';
 
 const formatPrice = (price: number) => new Intl.NumberFormat('vi-VN').format(price) + ' đ';
 
 export default function CartPage() {
+  const navigate = useNavigate();
   const [cart, setCart] = useState<Cart | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [changingProductId, setChangingProductId] = useState<number | null>(null);
+  const [modal, modalContextHolder] = Modal.useModal();
 
   const loadCart = useCallback(async () => {
     setLoading(true);
@@ -41,7 +45,7 @@ export default function CartPage() {
   };
 
   const removeItem = (productId: number, name: string) => {
-    Modal.confirm({
+    modal.confirm({
       title: 'Xóa sản phẩm khỏi giỏ?',
       content: `Bạn có chắc muốn xóa "${name}" khỏi giỏ hàng không?`,
       okText: 'Xóa',
@@ -64,6 +68,7 @@ export default function CartPage() {
 
   return (
     <section className="mx-auto max-w-5xl px-4 py-8">
+      {modalContextHolder}
       <h1 className="mb-6 flex items-center gap-3 text-2xl font-semibold">
         <ShoppingCartOutlined /> Giỏ hàng
       </h1>
@@ -107,7 +112,12 @@ export default function CartPage() {
                 <span className="mr-3 text-slate-600">Tổng tiền đã chọn</span>
                 <strong className="text-xl">{formatPrice(cart.selectedTotal)}</strong>
               </div>
-              <Button type="primary" size="large" disabled={!cart.canCheckout}>
+              <Button
+                type="primary"
+                size="large"
+                disabled={!cart.canCheckout}
+                onClick={() => navigate(appRoutes.checkout)}
+              >
                 Đặt hàng
               </Button>
             </div>

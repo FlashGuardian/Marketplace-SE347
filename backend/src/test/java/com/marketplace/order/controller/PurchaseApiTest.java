@@ -15,6 +15,7 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -56,6 +57,18 @@ class PurchaseApiTest {
                         .contentType("application/json")
                         .content(body("CART", 1)))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void corsPreflightAllowsIdempotencyKey() throws Exception {
+        mvc.perform(options("/api/orders/purchases")
+                        .header("Origin", "http://localhost:5173")
+                        .header("Access-Control-Request-Method", "POST")
+                        .header("Access-Control-Request-Headers", "authorization,content-type,idempotency-key"))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .header().string("Access-Control-Allow-Headers",
+                                org.hamcrest.Matchers.containsStringIgnoringCase("Idempotency-Key")));
     }
 
     @Test
