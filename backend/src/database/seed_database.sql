@@ -11,6 +11,7 @@ TRUNCATE TABLE conversations;
 TRUNCATE TABLE order_status_history;
 TRUNCATE TABLE order_items;
 TRUNCATE TABLE orders;
+TRUNCATE TABLE purchases;
 TRUNCATE TABLE cart_items;
 TRUNCATE TABLE product_images;
 TRUNCATE TABLE products;
@@ -99,20 +100,25 @@ INSERT INTO cart_items (id, user_id, product_id, is_selected) VALUES
 -- ------------------------------------------------------------
 -- Orders
 -- ------------------------------------------------------------
+INSERT INTO purchases (id, purchase_code, buyer_id, total_amount, idempotency_key, request_hash, created_at) VALUES
+  (1, 'PO100001', 1, 120000, 'seed-1', REPEAT('0', 64), '2026-11-18 12:00:00'),
+  (2, 'PO100002', 1, 320000, 'seed-2', REPEAT('0', 64), '2026-11-19 12:00:00'),
+  (3, 'PO100003', 1001, 150000, 'seed-3', REPEAT('0', 64), '2026-11-20 08:00:00');
+
 INSERT INTO orders (
-  id, order_code, buyer_id, seller_id, status, receiver_name,
+  id, purchase_id, order_code, buyer_id, seller_id, status, receiver_name,
   receiver_phone, receiver_address, delivery_method, note,
   total_amount, expires_at, confirmed_at, completed_at
 ) VALUES
-  (1, 'DH100001', 1, 1001, 'COMPLETED',
+  (1, 1, 'DH100001', 1, 1001, 'COMPLETED',
    'Demo User', '0900000001', 'Khu phố 1, TP. Thủ Đức',
    'MEET', 'Giao vào cuối tuần', 120000,
    '2026-11-20 12:00:00', '2026-11-18 13:00:00', '2026-11-19 10:00:00'),
-  (2, 'DH100002', 1, 1003, 'PENDING',
+  (2, 2, 'DH100002', 1, 1003, 'PENDING',
    'Demo User', '0900000001', 'Khu phố 1, TP. Thủ Đức',
    'SELLER_DELIVERS', NULL, 320000,
    '2026-11-21 12:00:00', NULL, NULL),
-  (3, 'DH100003', 1001, 1003, 'CONFIRMED',
+  (3, 3, 'DH100003', 1001, 1003, 'CONFIRMED',
    'Nguyễn Minh Anh', '0900000002', 'Ký túc xá khu A',
    'MEET', 'Liên hệ trước khi tới', 150000,
    '2026-11-22 12:00:00', '2026-11-20 09:00:00', NULL);

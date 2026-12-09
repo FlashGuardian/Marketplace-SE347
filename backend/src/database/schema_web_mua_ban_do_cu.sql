@@ -105,10 +105,30 @@ CREATE TABLE cart_items (
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------
--- 6. orders : đơn hàng (UC10-UC14). Mỗi đơn chỉ của 1 người bán (BR-04)
+-- 5b. purchases : giao dịch mua chung của người mua; gom các phần đơn theo người bán
+--     (UC10, FR-004). Idempotency key theo người mua chống đặt trùng (FR-008)
+-- ---------------------------------------------------------------------
+CREATE TABLE purchases (
+  id              BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  purchase_code   VARCHAR(20)     NOT NULL,                 -- mã giao dịch hiển thị cho người dùng
+  buyer_id        BIGINT UNSIGNED NOT NULL,
+  total_amount    DECIMAL(12,0)   NOT NULL,                 -- tổng các phần đơn
+  idempotency_key VARCHAR(64)     NOT NULL,                 -- header Idempotency-Key do client gửi
+  request_hash    CHAR(64)        NOT NULL,                 -- SHA-256 nội dung yêu cầu
+  created_at      DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT uq_purchases_code  UNIQUE (purchase_code),
+  CONSTRAINT uq_purchases_idem  UNIQUE (buyer_id, idempotency_key),
+  CONSTRAINT fk_purchases_buyer FOREIGN KEY (buyer_id) REFERENCES users(id),
+  CONSTRAINT ck_purchases_total CHECK (total_amount >= 0),
+  INDEX idx_purchases_buyer (buyer_id, created_at)        -- tab "Đơn mua"
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------------
+-- 6. orders : phần đơn của một người bán trong một purchase (UC10-UC14). BR-04
 -- ---------------------------------------------------------------------
 CREATE TABLE orders (
   id               BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  purchase_id      BIGINT UNSIGNED NOT NULL,                 -- giao dịch mua chung chứa phần đơn này
   order_code       VARCHAR(20)     NOT NULL,                 -- mã đơn hiển thị cho người dùng
   buyer_id         BIGINT UNSIGNED NOT NULL,
   seller_id        BIGINT UNSIGNED NOT NULL,
@@ -131,9 +151,11 @@ CREATE TABLE orders (
   created_at       DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at       DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   CONSTRAINT uq_orders_code UNIQUE (order_code),
+  CONSTRAINT fk_orders_purchase FOREIGN KEY (purchase_id) REFERENCES purchases(id),
   CONSTRAINT fk_orders_buyer  FOREIGN KEY (buyer_id)  REFERENCES users(id),
   CONSTRAINT fk_orders_seller FOREIGN KEY (seller_id) REFERENCES users(id),
   CONSTRAINT ck_orders_parties CHECK (buyer_id <> seller_id),          -- BR-03
+  INDEX idx_orders_purchase (purchase_id),
   INDEX idx_orders_buyer  (buyer_id, status, created_at),              -- tab "Đơn mua"
   INDEX idx_orders_seller (seller_id, status, created_at),             -- tab "Đơn bán"
   INDEX idx_orders_expire (status, expires_at)                         -- job tự hủy quá 48h

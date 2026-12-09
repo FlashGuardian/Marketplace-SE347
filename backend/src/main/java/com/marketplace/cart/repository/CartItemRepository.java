@@ -4,6 +4,7 @@ import com.marketplace.cart.model.CartItem;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -15,4 +16,6 @@ public interface CartItemRepository extends JpaRepository<CartItem, Long> {
     List<CartItem> findAllByUserIdOrderByAddedAtDescIdDesc(Long userId);
 
     List<CartItem> findTop3ByUserIdOrderByAddedAtDescIdDesc(Long userId);
+
+    void deleteByUserIdAndProductIdIn(Long userId, Collection<Long> productIds);
 }

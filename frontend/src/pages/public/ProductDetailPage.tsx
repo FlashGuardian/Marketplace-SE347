@@ -117,6 +117,7 @@ export default function ProductDetailPage() {
           <Button type="primary" size="large" icon={<ShoppingCartOutlined />} disabled={held || isOwner} loading={adding} onClick={addToCart}>
             {isOwner ? 'Sản phẩm của bạn' : 'Thêm vào giỏ'}
           </Button>
+          <Button size="large" disabled={held || isOwner} onClick={() => navigate(`/checkout?productId=${product.id}`)}>Mua ngay</Button>
           <Button size="large" icon={<MessageOutlined />} disabled={isOwner} onClick={() => navigate('/chat')}>Chat người bán</Button>
           <Button size="large" icon={<FlagOutlined />} disabled={isOwner} onClick={openReport}>Báo cáo</Button>
         </div>

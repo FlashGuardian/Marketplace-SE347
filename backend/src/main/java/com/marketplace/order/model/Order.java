@@ -8,6 +8,8 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -29,6 +31,10 @@ public class Order {
 
     @Column(name = "seller_id", nullable = false)
     private Long sellerId;
+
+    // DB NOT NULL (migration 002). Nullable mapping keeps helpers that save orders without a purchase working.
+    @Column(name = "purchase_id")
+    private Long purchaseId;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
@@ -75,10 +81,12 @@ public class Order {
     @Column(name = "completed_at")
     private LocalDateTime completedAt;
 
-    @Column(name = "created_at", nullable = false, insertable = false, updatable = false)
+    @CreationTimestamp
+    @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
-    @Column(name = "updated_at", nullable = false, insertable = false, updatable = false)
+    @UpdateTimestamp
+    @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
     protected Order() {
@@ -95,6 +103,23 @@ public class Order {
             BigDecimal totalAmount,
             LocalDateTime expiresAt
     ) {
+        this(null, orderCode, buyerId, sellerId, receiverName, receiverPhone, receiverAddress,
+                deliveryMethod, totalAmount, expiresAt);
+    }
+
+    public Order(
+            Long purchaseId,
+            String orderCode,
+            Long buyerId,
+            Long sellerId,
+            String receiverName,
+            String receiverPhone,
+            String receiverAddress,
+            DeliveryMethod deliveryMethod,
+            BigDecimal totalAmount,
+            LocalDateTime expiresAt
+    ) {
+        this.purchaseId = purchaseId;
         this.orderCode = orderCode;
         this.buyerId = buyerId;
         this.sellerId = sellerId;
@@ -108,6 +133,10 @@ public class Order {
 
     public Long getId() {
         return id;
+    }
+
+    public Long getPurchaseId() {
+        return purchaseId;
     }
 
     public String getOrderCode() {
@@ -144,6 +173,14 @@ public class Order {
 
     public LocalDateTime getExpiresAt() {
         return expiresAt;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public BigDecimal getTotalAmount() {
+        return totalAmount;
     }
 
     public LocalDateTime getConfirmedAt() {
