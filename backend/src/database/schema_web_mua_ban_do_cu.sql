@@ -17,6 +17,7 @@ CREATE TABLE users (
   email              VARCHAR(150)  NOT NULL,
   phone              VARCHAR(15)   NOT NULL,
   password_hash      VARCHAR(255)  NOT NULL,                 -- BR: lưu dạng băm
+  token_version      BIGINT        NOT NULL DEFAULT 0,
   avatar_url         VARCHAR(500)  NULL,
   default_address    VARCHAR(255)  NULL,
   role               ENUM('USER','ADMIN')      NOT NULL DEFAULT 'USER',

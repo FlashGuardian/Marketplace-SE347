@@ -58,6 +58,8 @@ Get-Content -Path "backend\src\database\seed_database.sql" | mysql --user="<MYSQ
 
 The `users` table must contain a BCrypt-encoded `password_hash`(password is 12345678); the backend no longer uses a demo in-memory account. Spring JPA uses `validate` mode, so it does not create or alter the MySQL schema.
 
+Existing databases must apply new scripts under `backend\src\database\migrations` once before starting a backend version that requires their schema changes.
+
 ### Backend Endpoints
 
 View backend endpoints [here](./backend/README_ENDPOINTS.md)
