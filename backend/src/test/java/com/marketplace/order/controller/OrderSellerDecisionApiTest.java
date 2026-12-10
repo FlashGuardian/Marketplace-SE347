@@ -5,6 +5,7 @@ import com.marketplace.order.model.Order;
 import com.marketplace.order.model.OrderStatus;
 import com.marketplace.order.repository.OrderRepository;
 import com.marketplace.order.repository.OrderStatusHistoryRepository;
+import com.marketplace.order.service.OrderStatusService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -18,6 +19,7 @@ import java.util.UUID;
 
 import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -38,6 +40,9 @@ class OrderSellerDecisionApiTest {
     @Autowired
     private OrderStatusHistoryRepository historyRepository;
 
+    @Autowired
+    private OrderStatusService orderStatusService;
+
     @Test
     void sellerDecisionEndpointsRequireAuthentication() throws Exception {
         mockMvc.perform(post("/api/orders/1/accept"))
@@ -47,6 +52,13 @@ class OrderSellerDecisionApiTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"reason":"Cannot fulfill"}
+                                """))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(post("/api/orders/1/cancel")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"reason":"Changed my mind"}
                                 """))
                 .andExpect(status().isUnauthorized());
     }
@@ -112,6 +124,75 @@ class OrderSellerDecisionApiTest {
                 .findByOrderIdOrderByCreatedAtAscIdAsc(order.getId())
                 .get(0)
                 .getReason());
+    }
+
+    @Test
+    void eitherPartyCanCancelPendingOrConfirmedOrdersAndSourceIsRecorded() throws Exception {
+        RegisteredUser seller = registerUser();
+        RegisteredUser buyer = registerUser();
+        RegisteredUser otherUser = registerUser();
+        Order pendingOrder = createOrder(buyer.userId(), seller.userId());
+
+        mockMvc.perform(post("/api/orders/{orderId}/cancel", pendingOrder.getId())
+                        .header("Authorization", bearer(otherUser.accessToken()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"reason":"Not my order"}
+                                """))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/api/orders/{orderId}/cancel", pendingOrder.getId())
+                        .header("Authorization", bearer(seller.accessToken()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"reason":"  Seller cancellation  "}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CANCELLED"))
+                .andExpect(jsonPath("$.cancelReason").value("Seller cancellation"));
+
+        Order sellerCancelled = orderRepository.findById(pendingOrder.getId()).orElseThrow();
+        assertEquals(OrderStatus.CANCELLED, sellerCancelled.getStatus());
+        assertEquals(Order.CancelSource.SELLER, sellerCancelled.getCancelSource());
+        assertEquals("Seller cancellation", sellerCancelled.getCancelReason());
+
+        Order confirmedOrder = createOrder(buyer.userId(), seller.userId());
+        orderStatusService.transition(confirmedOrder.getId(), seller.userId(), OrderStatus.CONFIRMED, null);
+
+        mockMvc.perform(post("/api/orders/{orderId}/cancel", confirmedOrder.getId())
+                        .header("Authorization", bearer(buyer.accessToken()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"reason":"Buyer cancellation"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CANCELLED"))
+                .andExpect(jsonPath("$.cancelReason").value("Buyer cancellation"));
+
+        Order buyerCancelled = orderRepository.findById(confirmedOrder.getId()).orElseThrow();
+        assertEquals(Order.CancelSource.BUYER, buyerCancelled.getCancelSource());
+        assertEquals("Buyer cancellation", buyerCancelled.getCancelReason());
+    }
+
+    @Test
+    void cancellationRequiresANonBlankReason() throws Exception {
+        RegisteredUser seller = registerUser();
+        RegisteredUser buyer = registerUser();
+        Order order = createOrder(buyer.userId(), seller.userId());
+
+        mockMvc.perform(post("/api/orders/{orderId}/cancel", order.getId())
+                        .header("Authorization", bearer(buyer.accessToken()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"reason":"  "}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fields.reason").exists());
+
+        Order unchanged = orderRepository.findById(order.getId()).orElseThrow();
+        assertEquals(OrderStatus.PENDING, unchanged.getStatus());
+        assertNull(unchanged.getCancelReason());
+        assertNull(unchanged.getCancelSource());
     }
 
     private RegisteredUser registerUser() throws Exception {

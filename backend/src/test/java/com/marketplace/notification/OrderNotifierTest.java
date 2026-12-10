@@ -92,15 +92,15 @@ class OrderNotifierTest {
     }
 
     @Test
-    void aCancelNotifiesOnlyTheOtherParty() {
+    void aCancelNotifiesBothParties() {
         notifier.onTransition(order, OrderStatus.PENDING, OrderStatus.CANCELLED, BUYER, "Đổi ý");
-        expectRecipients(NotificationType.ORDER_CANCELLED, SELLER);
+        expectRecipients(NotificationType.ORDER_CANCELLED, BUYER, SELLER);
     }
 
     @Test
-    void aCancelByTheSellerNotifiesTheBuyer() {
+    void aCancelByTheSellerNotifiesBothParties() {
         notifier.onTransition(order, OrderStatus.CONFIRMED, OrderStatus.CANCELLED, SELLER, "Không gặp được");
-        expectRecipients(NotificationType.ORDER_CANCELLED, BUYER);
+        expectRecipients(NotificationType.ORDER_CANCELLED, BUYER, SELLER);
     }
 
     @Test
@@ -118,9 +118,10 @@ class OrderNotifierTest {
     @Test
     void aCancelWithoutAReasonStillReadsWell() {
         notifier.onTransition(order, OrderStatus.PENDING, OrderStatus.CANCELLED, BUYER, "  ");
+        expectRecipients(NotificationType.ORDER_CANCELLED, BUYER, SELLER);
 
         ArgumentCaptor<String> content = ArgumentCaptor.forClass(String.class);
-        verify(notifications).notify(anyLong(), eq(NotificationType.ORDER_CANCELLED), content.capture(), any(), any());
+        verify(notifications).notify(eq(BUYER), eq(NotificationType.ORDER_CANCELLED), content.capture(), any(), any());
         assertThat(content.getValue()).isEqualTo("Đơn DH001 đã bị hủy.");
     }
 
