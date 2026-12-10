@@ -5,6 +5,7 @@ import com.marketplace.auth.service.InvalidCredentialsException;
 import com.marketplace.auth.service.AccountLockedException;
 import com.marketplace.auth.service.DuplicateAccountException;
 import com.marketplace.auth.service.InvalidRefreshTokenException;
+import com.marketplace.auth.service.PasswordReuseException;
 import com.marketplace.order.service.ActorNotAllowedException;
 import com.marketplace.order.service.InvalidTransitionException;
 import com.marketplace.order.service.OrderNotFoundException;
@@ -42,6 +43,12 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(InvalidRefreshTokenException.class)
     public ResponseEntity<Map<String, String>> handleInvalidRefreshToken(InvalidRefreshTokenException exception) {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(Map.of("error", exception.getMessage()));
+    }
+
+    @ExceptionHandler(PasswordReuseException.class)
+    public ResponseEntity<Map<String, String>> handlePasswordReuse(PasswordReuseException exception) {
+        return ResponseEntity.badRequest()
                 .body(Map.of("error", exception.getMessage()));
     }
 

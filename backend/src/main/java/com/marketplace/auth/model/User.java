@@ -24,6 +24,9 @@ public class User {
     @Column(name = "password_hash", nullable = false, length = 255)
     private String passwordHash;
 
+    @Column(name = "token_version", nullable = false, columnDefinition = "BIGINT DEFAULT 0")
+    private long tokenVersion;
+
     @Column(name = "full_name", nullable = false, length = 100)
     private String fullName;
 
@@ -62,6 +65,10 @@ public class User {
         return passwordHash;
     }
 
+    public long getTokenVersion() {
+        return tokenVersion;
+    }
+
     public String getFullName() {
         return fullName;
     }
@@ -76,6 +83,16 @@ public class User {
 
     public Status getStatus() {
         return status;
+    }
+
+    public void updateProfile(String fullName, String phone) {
+        this.fullName = fullName;
+        this.phone = phone;
+    }
+
+    public void changePassword(String passwordHash) {
+        this.passwordHash = passwordHash;
+        this.tokenVersion++;
     }
 
     public enum Role {

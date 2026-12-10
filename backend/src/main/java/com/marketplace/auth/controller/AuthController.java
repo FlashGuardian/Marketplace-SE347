@@ -2,6 +2,8 @@ package com.marketplace.auth.controller;
 
 import com.marketplace.auth.model.LoginRequest;
 import com.marketplace.auth.model.LoginResponse;
+import com.marketplace.auth.model.ChangePasswordRequest;
+import com.marketplace.auth.model.PasswordChangeResponse;
 import com.marketplace.auth.model.LogoutResponse;
 import com.marketplace.auth.model.LogoutRequest;
 import com.marketplace.auth.model.RefreshRequest;
@@ -41,6 +43,14 @@ public class AuthController {
     @PostMapping("/refresh")
     public ResponseEntity<LoginResponse> refresh(@Valid @RequestBody RefreshRequest request) {
         return ResponseEntity.ok(authService.refresh(request));
+    }
+
+    @PostMapping("/change-password")
+    public ResponseEntity<PasswordChangeResponse> changePassword(
+            Authentication authentication,
+            @Valid @RequestBody ChangePasswordRequest request
+    ) {
+        return ResponseEntity.ok(authService.changePassword(authentication.getName(), request));
     }
 
     @PostMapping("/logout")
