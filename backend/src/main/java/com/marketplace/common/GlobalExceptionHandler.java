@@ -6,6 +6,7 @@ import com.marketplace.auth.service.AccountLockedException;
 import com.marketplace.auth.service.DuplicateAccountException;
 import com.marketplace.auth.service.InvalidRefreshTokenException;
 import com.marketplace.auth.service.PasswordReuseException;
+import com.marketplace.common.upload.InvalidImageFileException;
 import com.marketplace.order.service.ActorNotAllowedException;
 import com.marketplace.order.service.InvalidTransitionException;
 import com.marketplace.order.service.OrderNotFoundException;
@@ -50,6 +51,12 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, String>> handlePasswordReuse(PasswordReuseException exception) {
         return ResponseEntity.badRequest()
                 .body(Map.of("error", exception.getMessage()));
+    }
+
+    @ExceptionHandler(InvalidImageFileException.class)
+    public ResponseEntity<Map<String, String>> handleInvalidImage(InvalidImageFileException exception) {
+        return ResponseEntity.badRequest()
+                .body(Map.of("code", exception.getCode(), "message", exception.getMessage()));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

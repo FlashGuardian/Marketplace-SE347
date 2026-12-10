@@ -4,6 +4,7 @@ public record ProfileResponse(
         Long userId,
         String fullName,
         String email,
-        String phone
+        String phone,
+        String avatarUrl
 ) {
 }

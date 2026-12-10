@@ -33,6 +33,9 @@ public class User {
     @Column(name = "phone", nullable = false, length = 15)
     private String phone;
 
+    @Column(name = "avatar_url", length = 500)
+    private String avatarUrl;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "role", nullable = false)
     private Role role = Role.USER;
@@ -77,6 +80,10 @@ public class User {
         return phone;
     }
 
+    public String getAvatarUrl() {
+        return avatarUrl;
+    }
+
     public Role getRole() {
         return role;
     }
@@ -88,6 +95,10 @@ public class User {
     public void updateProfile(String fullName, String phone) {
         this.fullName = fullName;
         this.phone = phone;
+    }
+
+    public void updateAvatarUrl(String avatarUrl) {
+        this.avatarUrl = avatarUrl;
     }
 
     public void changePassword(String passwordHash) {
