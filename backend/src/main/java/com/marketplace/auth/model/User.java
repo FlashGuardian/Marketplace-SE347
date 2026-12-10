@@ -78,6 +78,11 @@ public class User {
         return status;
     }
 
+    public void updateProfile(String fullName, String phone) {
+        this.fullName = fullName;
+        this.phone = phone;
+    }
+
     public enum Role {
         USER,
         ADMIN

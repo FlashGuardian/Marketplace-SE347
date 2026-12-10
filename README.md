@@ -58,13 +58,9 @@ Get-Content -Path "backend\src\database\seed_database.sql" | mysql --user="<MYSQ
 
 The `users` table must contain a BCrypt-encoded `password_hash`(password is 12345678); the backend no longer uses a demo in-memory account. Spring JPA uses `validate` mode, so it does not create or alter the MySQL schema.
 
-### Authentication endpoints
+### Backend Endpoints
 
-- `POST /api/auth/register` - creates a USER account with a BCrypt password hash.
-- `POST /api/auth/login` - verifies credentials and returns access and refresh JWTs.
-- `POST /api/auth/refresh` - exchanges a valid refresh JWT for a new token pair.
-- `POST /api/auth/logout` - requires the access token in `Authorization: Bearer <accessToken>` and `{ "refreshToken": "<refreshToken>" }` in the body; revokes both tokens.
-- `GET /api/auth/me` - requires `Authorization: Bearer <accessToken>` and returns the current user.
+View backend endpoints [here](./backend/README_ENDPOINTS.md)
 
 ### Frontend CORS
 

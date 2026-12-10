@@ -29,6 +29,7 @@ import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpMethod;
 
 import java.io.IOException;
 import java.util.Arrays;
@@ -52,6 +53,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers("/api/auth/me").authenticated()
                         .requestMatchers("/api/notifications/**").authenticated()
+                        .requestMatchers("/api/users/**").authenticated()
                         .requestMatchers("/api/auth/**").permitAll()
 
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
@@ -83,6 +85,10 @@ public class SecurityConfig {
                 .defaultAuthenticationEntryPointFor(
                         new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
                         new AntPathRequestMatcher("/api/reports/**")
+                )
+                .defaultAuthenticationEntryPointFor(
+                        new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
+                        new AntPathRequestMatcher("/api/users/**")
                 )
                 .defaultAuthenticationEntryPointFor(
                         new Http403ForbiddenEntryPoint(),
