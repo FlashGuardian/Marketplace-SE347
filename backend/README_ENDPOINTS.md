@@ -27,6 +27,12 @@ Fresh databases receive the column from `src/database/schema_web_mua_ban_do_cu.s
 
 Avatar uploads must be JPEG or PNG images of at most 5 MB; the backend validates image signatures and saves each file as `<userId>.jpg` or `<userId>.png` under `uploads/user_avatar` by default. Product images are stored under `uploads/products` by default. The directories can be overridden with `USER_AVATAR_UPLOAD_DIR` and `UPLOAD_DIR`, respectively. The public image URL is returned as `avatarUrl`. Profile responses intentionally omit password hashes, role, account status, and access/refresh tokens.
 
+### Admin account management
+
+All `/api/admin/**` endpoints require an authenticated account with the ADMIN role.
+
+- `GET /api/admin/accounts` - lists accounts, sorted by ID ascending. Optional query parameters: `page` (1-based, default `1`) and `size` (default `20`, maximum `50`). The response contains `items`, `page`, `size`, `totalItems`, and `totalPages`; each item includes ID, full name, email, role, and status, but omits password data and other private account fields.
+
 ### Seller order decisions
 
 - `POST /api/orders/{orderId}/accept` `[Auth required]` - confirms a pending order.
