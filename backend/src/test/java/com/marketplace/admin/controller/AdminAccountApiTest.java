@@ -45,11 +45,11 @@ class AdminAccountApiTest {
     @BeforeEach
     void setUp() throws Exception {
         jdbc.update("DELETE FROM users WHERE email LIKE ?", EMAIL_PREFIX + "%");
-        insertUser(ADMIN_EMAIL, "ADMIN", "0912000001");
-        insertUser(USER_EMAIL, "USER", "0912000002");
+        insertUser(ADMIN_EMAIL, "ADMIN", "0912000001", "Admin Account Fixture");
+        insertUser(USER_EMAIL, "USER", "0912000002", "Regular Account Fixture");
         for (int i = 0; i < 25; i++) {
             insertUser(EMAIL_PREFIX + "listed-" + i + "@example.com", "USER",
-                    String.format("092%08d", i));
+                    String.format("092%08d", i), "Search Fixture Account " + i);
         }
         adminToken = login(ADMIN_EMAIL);
         userToken = login(USER_EMAIL);
@@ -123,11 +123,44 @@ class AdminAccountApiTest {
                 .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
     }
 
-    private void insertUser(String email, String role, String phone) {
+    @Test
+    void searchFiltersBeforePaginatingAndMatchesNamesAndEmailsWithoutCaseSensitivity() throws Exception {
+        String nameSearch = mvc.perform(get("/api/admin/accounts")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .queryParam("query", "SEARCH FIXTURE")
+                        .queryParam("size", "20"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(20))
+                .andExpect(jsonPath("$.totalItems").value(25))
+                .andExpect(jsonPath("$.totalPages").value(2))
+                .andReturn().getResponse().getContentAsString();
+        String emailSearch = mvc.perform(get("/api/admin/accounts")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .queryParam("query", "LISTED-")
+                        .queryParam("page", "2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(5))
+                .andExpect(jsonPath("$.totalItems").value(25))
+                .andExpect(jsonPath("$.totalPages").value(2))
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(mapper.readTree(nameSearch).get("items").get(0).get("fullName").asText())
+                .contains("Search Fixture");
+        assertThat(mapper.readTree(emailSearch).get("items").get(0).get("email").asText())
+                .contains("listed-");
+
+        mvc.perform(get("/api/admin/accounts").header("Authorization", "Bearer " + adminToken)
+                        .queryParam("query", "%"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalItems").value(0))
+                .andExpect(jsonPath("$.items.length()").value(0));
+    }
+
+    private void insertUser(String email, String role, String phone, String fullName) {
         jdbc.update(
                 "INSERT INTO users (email, password_hash, full_name, phone, role, status) "
                         + "VALUES (?, ?, ?, ?, ?, 'ACTIVE')",
-                email, passwordEncoder.encode(PASSWORD), "Test account", phone, role);
+                email, passwordEncoder.encode(PASSWORD), fullName, phone, role);
     }
 
     private String login(String email) throws Exception {

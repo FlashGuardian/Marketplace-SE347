@@ -10,6 +10,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Locale;
+
 @Service
 public class AdminAccountService {
 
@@ -23,16 +25,20 @@ public class AdminAccountService {
     }
 
     @Transactional(readOnly = true)
-    public AdminAccountPage list(Integer page, Integer size) {
+    public AdminAccountPage list(Integer page, Integer size, String query) {
         int pageNumber = page == null ? 1 : page;
         int pageSize = size == null ? DEFAULT_SIZE : size;
         if (pageNumber < 1 || pageSize < 1 || pageSize > MAX_SIZE) {
             throw new InvalidAdminAccountQueryException();
         }
 
-        Page<User> result = users.findAll(
-                PageRequest.of(pageNumber - 1, pageSize, Sort.by(Sort.Direction.ASC, "id"))
+        PageRequest pageRequest = PageRequest.of(
+                pageNumber - 1, pageSize, Sort.by(Sort.Direction.ASC, "id")
         );
+        String normalizedQuery = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
+        Page<User> result = normalizedQuery.isEmpty()
+                ? users.findAll(pageRequest)
+                : users.searchAccounts("%" + escapeLikeWildcards(normalizedQuery) + "%", pageRequest);
         return new AdminAccountPage(
                 result.getContent().stream().map(AdminAccountResponse::from).toList(),
                 pageNumber,
@@ -40,5 +46,9 @@ public class AdminAccountService {
                 result.getTotalElements(),
                 result.getTotalPages()
         );
+    }
+
+    private static String escapeLikeWildcards(String query) {
+        return query.replace("!", "!!").replace("%", "!%").replace("_", "!_");
     }
 }

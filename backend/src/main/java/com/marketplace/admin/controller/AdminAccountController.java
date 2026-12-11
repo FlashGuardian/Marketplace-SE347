@@ -20,9 +20,10 @@ public class AdminAccountController {
 
     @GetMapping
     public ResponseEntity<AdminAccountPage> list(
+            @RequestParam(required = false) String query,
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size
     ) {
-        return ResponseEntity.ok(adminAccountService.list(page, size));
+        return ResponseEntity.ok(adminAccountService.list(page, size, query));
     }
 }
