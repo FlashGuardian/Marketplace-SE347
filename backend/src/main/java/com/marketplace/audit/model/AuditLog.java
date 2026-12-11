@@ -81,6 +81,10 @@ public class AuditLog {
         return reason;
     }
 
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
     public enum TargetType {
         USER,
         CATEGORY,
