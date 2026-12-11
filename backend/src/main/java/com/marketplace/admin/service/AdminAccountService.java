@@ -25,7 +25,7 @@ public class AdminAccountService {
     }
 
     @Transactional(readOnly = true)
-    public AdminAccountPage list(Integer page, Integer size, String query) {
+    public AdminAccountPage list(Integer page, Integer size, String query, User.Status status) {
         int pageNumber = page == null ? 1 : page;
         int pageSize = size == null ? DEFAULT_SIZE : size;
         if (pageNumber < 1 || pageSize < 1 || pageSize > MAX_SIZE) {
@@ -36,9 +36,10 @@ public class AdminAccountService {
                 pageNumber - 1, pageSize, Sort.by(Sort.Direction.ASC, "id")
         );
         String normalizedQuery = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
-        Page<User> result = normalizedQuery.isEmpty()
-                ? users.findAll(pageRequest)
-                : users.searchAccounts("%" + escapeLikeWildcards(normalizedQuery) + "%", pageRequest);
+        String pattern = normalizedQuery.isEmpty()
+                ? null
+                : "%" + escapeLikeWildcards(normalizedQuery) + "%";
+        Page<User> result = users.findAccounts(pattern, status, pageRequest);
         return new AdminAccountPage(
                 result.getContent().stream().map(AdminAccountResponse::from).toList(),
                 pageNumber,

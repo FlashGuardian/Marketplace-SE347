@@ -21,8 +21,16 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     @Query("""
             select u from User u
-            where lower(u.fullName) like :pattern escape '!'
-               or lower(u.email) like :pattern escape '!'
+            where (:status is null or u.status = :status)
+              and (
+                  :pattern is null
+                  or lower(u.fullName) like :pattern escape '!'
+                  or lower(u.email) like :pattern escape '!'
+              )
             """)
-    Page<User> searchAccounts(@Param("pattern") String pattern, Pageable pageable);
+    Page<User> findAccounts(
+            @Param("pattern") String pattern,
+            @Param("status") User.Status status,
+            Pageable pageable
+    );
 }
