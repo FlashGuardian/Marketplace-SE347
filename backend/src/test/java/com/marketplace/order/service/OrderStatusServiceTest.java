@@ -105,6 +105,12 @@ class OrderStatusServiceTest {
         when(orderRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(order));
         assertTransition(7L, OrderStatus.CANCELLED, 20L, "Seller cancel while pending");
         assertEquals(Order.CancelSource.SELLER, order.getCancelSource());
+
+        order = newOrder();
+        when(orderRepository.findByIdForUpdate(8L)).thenReturn(Optional.of(order));
+        assertTransition(8L, OrderStatus.CONFIRMED, 20L, null);
+        assertTransition(8L, OrderStatus.CANCELLED, null, "Account locked");
+        assertEquals(Order.CancelSource.SYSTEM, order.getCancelSource());
     }
 
     @Test

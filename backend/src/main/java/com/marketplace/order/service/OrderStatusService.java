@@ -90,8 +90,9 @@ public class OrderStatusService {
                 }
                 yield false;
             }
-            case CONFIRMED -> actorUserId != null
-                    && (actorUserId.equals(order.getBuyerId()) || actorUserId.equals(order.getSellerId()));
+            case CONFIRMED -> (to == OrderStatus.CANCELLED && actorUserId == null)
+                    || (actorUserId != null
+                    && (actorUserId.equals(order.getBuyerId()) || actorUserId.equals(order.getSellerId())));
             case SHIPPING -> actorUserId != null && actorUserId.equals(order.getBuyerId());
             case COMPLETED, REJECTED, CANCELLED -> false;
         };

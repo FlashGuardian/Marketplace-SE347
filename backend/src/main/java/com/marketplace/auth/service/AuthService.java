@@ -82,13 +82,12 @@ public class AuthService {
 
             User user = userRepository.findByEmail(claims.getSubject())
                     .orElseThrow(InvalidRefreshTokenException::new);
-            if (!jwtService.hasCurrentTokenVersion(claims, user.getTokenVersion())) {
-                throw new InvalidRefreshTokenException();
-            }
             if (user.getStatus() == User.Status.LOCKED) {
                 throw new AccountLockedException();
             }
-
+            if (!jwtService.hasCurrentTokenVersion(claims, user.getTokenVersion())) {
+                throw new InvalidRefreshTokenException();
+            }
             revokedTokenService.revoke(claims.getId(), claims.getExpiration());
             return createLoginResponse(user, "Token refreshed");
         } catch (JwtException | IllegalArgumentException exception) {

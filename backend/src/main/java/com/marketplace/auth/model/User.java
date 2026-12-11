@@ -44,6 +44,9 @@ public class User {
     @Column(name = "status", nullable = false)
     private Status status = Status.ACTIVE;
 
+    @Column(name = "lock_reason", length = 500)
+    private String lockReason;
+
     protected User() {
     }
 
@@ -92,6 +95,10 @@ public class User {
         return status;
     }
 
+    public String getLockReason() {
+        return lockReason;
+    }
+
     public void updateProfile(String fullName, String phone) {
         this.fullName = fullName;
         this.phone = phone;
@@ -103,6 +110,18 @@ public class User {
 
     public void changePassword(String passwordHash) {
         this.passwordHash = passwordHash;
+        this.tokenVersion++;
+    }
+
+    public void lockAccount(String reason) {
+        this.status = Status.LOCKED;
+        this.lockReason = reason;
+        this.tokenVersion++;
+    }
+
+    public void unlockAccount() {
+        this.status = Status.ACTIVE;
+        this.lockReason = null;
         this.tokenVersion++;
     }
 
