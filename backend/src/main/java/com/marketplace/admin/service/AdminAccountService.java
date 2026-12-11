@@ -2,8 +2,12 @@ package com.marketplace.admin.service;
 
 import com.marketplace.admin.dto.AdminAccountPage;
 import com.marketplace.admin.dto.AdminAccountResponse;
+import com.marketplace.admin.dto.AdminAccountDetailsResponse;
 import com.marketplace.auth.model.User;
 import com.marketplace.auth.repository.UserRepository;
+import com.marketplace.order.repository.OrderRepository;
+import com.marketplace.product.repository.ProductRepository;
+import com.marketplace.report.repository.ReportRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -19,9 +23,20 @@ public class AdminAccountService {
     public static final int MAX_SIZE = 50;
 
     private final UserRepository users;
+    private final OrderRepository orders;
+    private final ProductRepository products;
+    private final ReportRepository reports;
 
-    public AdminAccountService(UserRepository users) {
+    public AdminAccountService(
+            UserRepository users,
+            OrderRepository orders,
+            ProductRepository products,
+            ReportRepository reports
+    ) {
         this.users = users;
+        this.orders = orders;
+        this.products = products;
+        this.reports = reports;
     }
 
     @Transactional(readOnly = true)
@@ -46,6 +61,25 @@ public class AdminAccountService {
                 pageSize,
                 result.getTotalElements(),
                 result.getTotalPages()
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public AdminAccountDetailsResponse getDetails(Long userId) {
+        User user = users.findById(userId)
+                .orElseThrow(() -> new AdminAccountNotFoundException(userId));
+        return new AdminAccountDetailsResponse(
+                user.getId(),
+                user.getFullName(),
+                user.getEmail(),
+                user.getPhone(),
+                user.getAvatarUrl(),
+                user.getRole(),
+                user.getStatus(),
+                orders.countByBuyerId(userId),
+                orders.countBySellerId(userId),
+                products.countBySellerId(userId),
+                reports.countAgainstUserAndProducts(userId)
         );
     }
 

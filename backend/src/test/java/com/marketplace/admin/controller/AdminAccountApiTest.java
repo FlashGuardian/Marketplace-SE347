@@ -2,6 +2,11 @@ package com.marketplace.admin.controller;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.marketplace.order.model.Order;
+import com.marketplace.order.repository.OrderRepository;
+import com.marketplace.report.model.Report;
+import com.marketplace.report.model.ReportReason;
+import com.marketplace.report.repository.ReportRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,8 +17,11 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -38,6 +46,10 @@ class AdminAccountApiTest {
     private PasswordEncoder passwordEncoder;
     @Autowired
     private ObjectMapper mapper;
+    @Autowired
+    private OrderRepository orders;
+    @Autowired
+    private ReportRepository reports;
 
     private String adminToken;
     private String userToken;
@@ -64,6 +76,13 @@ class AdminAccountApiTest {
         mvc.perform(get("/api/admin/accounts").header("Authorization", "Bearer " + userToken))
                 .andExpect(status().isForbidden());
         mvc.perform(get("/api/admin/accounts").header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk());
+
+        long userId = userId(EMAIL_PREFIX + "listed-0@example.com");
+        mvc.perform(get("/api/admin/accounts/" + userId)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/admin/accounts/" + userId).header("Authorization", "Bearer " + userToken))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/admin/accounts/" + userId).header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isOk());
     }
 
@@ -193,11 +212,92 @@ class AdminAccountApiTest {
                 .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
     }
 
+    @Test
+    void accountDetailsIncludeAvatarAndRelatedCountsButNeverPasswordData() throws Exception {
+        long targetId = userId(EMAIL_PREFIX + "listed-0@example.com");
+        long otherId = userId(EMAIL_PREFIX + "listed-1@example.com");
+        long adminId = userId(ADMIN_EMAIL);
+        String avatarUrl = "https://example.test/avatars/account.png";
+        jdbc.update("UPDATE users SET avatar_url = ? WHERE id = ?", avatarUrl, targetId);
+
+        long targetProductOne = insertProduct(targetId, "Target product one");
+        long targetProductTwo = insertProduct(targetId, "Target product two");
+        long otherProduct = insertProduct(otherId, "Other user's product");
+
+        createOrder(targetId, otherId);
+        createOrder(targetId, otherId);
+        createOrder(otherId, targetId);
+        createOrder(otherId, targetId);
+        createOrder(otherId, targetId);
+
+        reports.saveAndFlush(Report.ofUser(adminId, targetId, ReportReason.SCAM, "Direct report"));
+        reports.saveAndFlush(Report.ofProduct(adminId, targetProductOne, ReportReason.MISDESCRIBED, "Target listing report"));
+        reports.saveAndFlush(Report.ofProduct(adminId, targetProductTwo, ReportReason.SPAM, "Another target listing report"));
+        reports.saveAndFlush(Report.ofUser(targetId, otherId, ReportReason.OTHER, "Filed by target, not against target"));
+        reports.saveAndFlush(Report.ofProduct(adminId, otherProduct, ReportReason.SPAM, "Report against another seller"));
+
+        String response = mvc.perform(get("/api/admin/accounts/" + targetId)
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(targetId))
+                .andExpect(jsonPath("$.fullName").value("Search Fixture Account 0"))
+                .andExpect(jsonPath("$.email").value(EMAIL_PREFIX + "listed-0@example.com"))
+                .andExpect(jsonPath("$.phone").value("09200000000"))
+                .andExpect(jsonPath("$.avatarUrl").value(avatarUrl))
+                .andExpect(jsonPath("$.role").value("USER"))
+                .andExpect(jsonPath("$.status").value("ACTIVE"))
+                .andExpect(jsonPath("$.buyingOrderCount").value(2))
+                .andExpect(jsonPath("$.sellingOrderCount").value(3))
+                .andExpect(jsonPath("$.productCount").value(2))
+                .andExpect(jsonPath("$.reportCount").value(3))
+                .andExpect(jsonPath("$.passwordHash").doesNotExist())
+                .andExpect(jsonPath("$.tokenVersion").doesNotExist())
+                .andReturn().getResponse().getContentAsString();
+
+        JsonNode account = mapper.readTree(response);
+        assertThat(account.has("password")).isFalse();
+    }
+
+    @Test
+    void accountDetailsReturnNotFoundForUnknownUser() throws Exception {
+        mvc.perform(get("/api/admin/accounts/9223372036854775807")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("ACCOUNT_NOT_FOUND"));
+    }
+
     private void insertUser(String email, String role, String phone, String fullName) {
         jdbc.update(
                 "INSERT INTO users (email, password_hash, full_name, phone, role, status) "
                         + "VALUES (?, ?, ?, ?, ?, 'ACTIVE')",
                 email, passwordEncoder.encode(PASSWORD), fullName, phone, role);
+    }
+
+    private long userId(String email) {
+        return jdbc.queryForObject("SELECT id FROM users WHERE email = ?", Long.class, email);
+    }
+
+    private long insertProduct(long sellerId, String name) {
+        long id = jdbc.queryForObject("SELECT COALESCE(MAX(id), 0) + 1 FROM products", Long.class);
+        jdbc.update(
+                "INSERT INTO products (id, seller_id, name, price, status) VALUES (?, ?, ?, ?, 'SELLING')",
+                id, sellerId, name, BigDecimal.valueOf(5000));
+        return id;
+    }
+
+    private void createOrder(long buyerId, long sellerId) {
+        String orderCode = "AA" + UUID.randomUUID().toString().replace("-", "").substring(0, 18);
+        orders.saveAndFlush(new Order(
+                orderCode,
+                buyerId,
+                sellerId,
+                "Account details test",
+                "0900000000",
+                "Test address",
+                Order.DeliveryMethod.MEET,
+                BigDecimal.valueOf(5000),
+                LocalDateTime.now().plusDays(2)
+        ));
     }
 
     private String login(String email) throws Exception {

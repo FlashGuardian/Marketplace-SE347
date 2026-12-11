@@ -32,6 +32,7 @@ Avatar uploads must be JPEG or PNG images of at most 5 MB; the backend validates
 All `/api/admin/**` endpoints require an authenticated account with the ADMIN role.
 
 - `GET /api/admin/accounts` - lists accounts, sorted by ID ascending. Optional query parameters: `query` (case-insensitive partial match on full name or email), `status` (`ACTIVE` or `LOCKED`), `page` (1-based, default `1`), and `size` (default `20`, maximum `50`). Search and status filters can be combined; filtering is applied before pagination, and `totalItems`/`totalPages` reflect only matching accounts. Each item includes ID, full name, email, role, and status, but omits password data and other private account fields.
+- `GET /api/admin/accounts/{userId}` - returns basic account details, including phone and avatar URL, plus counts of orders where the account is buyer or seller, owned products, and reports against the account or its products. Password data is never returned.
 
 ### Seller order decisions
 

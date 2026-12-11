@@ -1,6 +1,7 @@
 package com.marketplace.admin.controller;
 
 import com.marketplace.admin.service.InvalidAdminAccountQueryException;
+import com.marketplace.admin.service.AdminAccountNotFoundException;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
@@ -23,6 +24,12 @@ public class AdminAccountExceptionHandler {
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<Map<String, String>> invalidParameter(MethodArgumentTypeMismatchException exception) {
         return error("INVALID_REQUEST", "Tham số " + exception.getName() + " không hợp lệ.");
+    }
+
+    @ExceptionHandler(AdminAccountNotFoundException.class)
+    public ResponseEntity<Map<String, String>> accountNotFound(AdminAccountNotFoundException exception) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(Map.of("code", "ACCOUNT_NOT_FOUND", "message", exception.getMessage()));
     }
 
     private static ResponseEntity<Map<String, String>> error(String code, String message) {

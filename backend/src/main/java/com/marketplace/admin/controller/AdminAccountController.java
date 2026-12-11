@@ -1,9 +1,11 @@
 package com.marketplace.admin.controller;
 
 import com.marketplace.admin.dto.AdminAccountPage;
+import com.marketplace.admin.dto.AdminAccountDetailsResponse;
 import com.marketplace.admin.service.AdminAccountService;
 import com.marketplace.auth.model.User;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -27,5 +29,10 @@ public class AdminAccountController {
             @RequestParam(required = false) Integer size
     ) {
         return ResponseEntity.ok(adminAccountService.list(page, size, query, status));
+    }
+
+    @GetMapping("/{userId}")
+    public ResponseEntity<AdminAccountDetailsResponse> getDetails(@PathVariable Long userId) {
+        return ResponseEntity.ok(adminAccountService.getDetails(userId));
     }
 }
