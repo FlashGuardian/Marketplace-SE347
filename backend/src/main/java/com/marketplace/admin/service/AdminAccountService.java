@@ -1,11 +1,16 @@
 package com.marketplace.admin.service;
 
+import com.marketplace.admin.dto.AdminAccountDetailsResponse;
 import com.marketplace.admin.dto.AdminAccountPage;
 import com.marketplace.admin.dto.AdminAccountResponse;
-import com.marketplace.admin.dto.AdminAccountDetailsResponse;
 import com.marketplace.auth.model.User;
 import com.marketplace.auth.repository.UserRepository;
+import com.marketplace.notification.model.NotificationType;
+import com.marketplace.notification.service.NotificationService;
+import com.marketplace.order.model.Order;
+import com.marketplace.order.model.OrderStatus;
 import com.marketplace.order.repository.OrderRepository;
+import com.marketplace.order.service.OrderStatusService;
 import com.marketplace.product.repository.ProductRepository;
 import com.marketplace.report.repository.ReportRepository;
 import org.springframework.data.domain.Page;
@@ -14,6 +19,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Locale;
 
 @Service
@@ -24,19 +30,25 @@ public class AdminAccountService {
 
     private final UserRepository users;
     private final OrderRepository orders;
+    private final OrderStatusService orderStatus;
     private final ProductRepository products;
     private final ReportRepository reports;
+    private final NotificationService notifications;
 
     public AdminAccountService(
             UserRepository users,
             OrderRepository orders,
+            OrderStatusService orderStatus,
             ProductRepository products,
-            ReportRepository reports
+            ReportRepository reports,
+            NotificationService notifications
     ) {
         this.users = users;
         this.orders = orders;
+        this.orderStatus = orderStatus;
         this.products = products;
         this.reports = reports;
+        this.notifications = notifications;
     }
 
     @Transactional(readOnly = true)
@@ -76,10 +88,56 @@ public class AdminAccountService {
                 user.getAvatarUrl(),
                 user.getRole(),
                 user.getStatus(),
+                user.getLockReason(),
                 orders.countByBuyerId(userId),
                 orders.countBySellerId(userId),
                 products.countBySellerId(userId),
                 reports.countAgainstUserAndProducts(userId)
+        );
+    }
+
+    @Transactional
+    public void lockAccount(Long userId, String reason) {
+        User user = users.findByIdForUpdate(userId)
+                .orElseThrow(() -> new AdminAccountNotFoundException(userId));
+        if (user.getStatus() == User.Status.LOCKED) {
+            return;
+        }
+
+        user.lockAccount(reason);
+        for (Order order : orders.findOpenOrdersForUser(
+                userId, List.of(OrderStatus.PENDING, OrderStatus.CONFIRMED))) {
+            orderStatus.transition(
+                    order.getId(),
+                    null,
+                    OrderStatus.CANCELLED,
+                    "Tài khoản của một bên trong đơn hàng đã bị khóa"
+            );
+        }
+        notifications.notify(
+                userId,
+                NotificationType.ACCOUNT_LOCKED,
+                "Tài khoản của bạn đã bị khóa. Lý do: " + reason,
+                null,
+                null
+        );
+    }
+
+    @Transactional
+    public void unlockAccount(Long userId) {
+        User user = users.findByIdForUpdate(userId)
+                .orElseThrow(() -> new AdminAccountNotFoundException(userId));
+        if (user.getStatus() == User.Status.ACTIVE) {
+            return;
+        }
+
+        user.unlockAccount();
+        notifications.notify(
+                userId,
+                NotificationType.ACCOUNT_UNLOCKED,
+                "Tài khoản của bạn đã được mở khóa. Bạn có thể đăng nhập và sử dụng các chức năng của hệ thống.",
+                null,
+                null
         );
     }
 

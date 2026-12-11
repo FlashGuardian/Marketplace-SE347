@@ -1,12 +1,16 @@
 package com.marketplace.admin.controller;
 
-import com.marketplace.admin.dto.AdminAccountPage;
 import com.marketplace.admin.dto.AdminAccountDetailsResponse;
+import com.marketplace.admin.dto.AdminAccountPage;
+import com.marketplace.admin.dto.LockAccountRequest;
 import com.marketplace.admin.service.AdminAccountService;
 import com.marketplace.auth.model.User;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -34,5 +38,20 @@ public class AdminAccountController {
     @GetMapping("/{userId}")
     public ResponseEntity<AdminAccountDetailsResponse> getDetails(@PathVariable Long userId) {
         return ResponseEntity.ok(adminAccountService.getDetails(userId));
+    }
+
+    @PatchMapping("/{userId}/lock")
+    public ResponseEntity<Void> lock(
+            @PathVariable Long userId,
+            @Valid @RequestBody LockAccountRequest request
+    ) {
+        adminAccountService.lockAccount(userId, request.lockReason());
+        return ResponseEntity.noContent().build();
+    }
+
+    @PatchMapping("/{userId}/unlock")
+    public ResponseEntity<Void> unlock(@PathVariable Long userId) {
+        adminAccountService.unlockAccount(userId);
+        return ResponseEntity.noContent().build();
     }
 }

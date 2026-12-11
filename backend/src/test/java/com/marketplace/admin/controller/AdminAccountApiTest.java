@@ -3,6 +3,7 @@ package com.marketplace.admin.controller;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.marketplace.order.model.Order;
+import com.marketplace.order.model.OrderStatus;
 import com.marketplace.order.repository.OrderRepository;
 import com.marketplace.report.model.Report;
 import com.marketplace.report.model.ReportReason;
@@ -24,7 +25,9 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -266,11 +269,187 @@ class AdminAccountApiTest {
                 .andExpect(jsonPath("$.code").value("ACCOUNT_NOT_FOUND"));
     }
 
+    @Test
+    void lockingRequiresAValidReasonAndDoesNotChangeTheAccountWhenInvalid() throws Exception {
+        long userId = userId(USER_EMAIL);
+        for (String body : List.of(
+                "{}",
+                "{\"lockReason\":\"\"}",
+                "{\"lockReason\":\"   \"}",
+                "{\"lockReason\":\"" + "x".repeat(501) + "\"}"
+        )) {
+            mvc.perform(patch("/api/admin/accounts/" + userId + "/lock")
+                            .header("Authorization", "Bearer " + adminToken)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(body))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.fields.lockReason").exists());
+        }
+
+        assertThat(jdbc.queryForObject("SELECT status FROM users WHERE id = ?", String.class, userId))
+                .isEqualTo("ACTIVE");
+        assertThat(notificationCount(userId, "ACCOUNT_LOCKED")).isZero();
+    }
+
+    @Test
+    void lockAndUnlockRequireAdminAndNotifyTheAffectedUserInVietnamese() throws Exception {
+        long userId = userId(USER_EMAIL);
+        String lockPath = "/api/admin/accounts/" + userId + "/lock";
+        String unlockPath = "/api/admin/accounts/" + userId + "/unlock";
+        String lockReason = "Repeated policy violations";
+        String lockBody = "{\"lockReason\":\"" + lockReason + "\"}";
+        long initialTokenVersion = jdbc.queryForObject(
+                "SELECT token_version FROM users WHERE id = ?", Long.class, userId);
+
+        mvc.perform(patch(lockPath).contentType(MediaType.APPLICATION_JSON).content(lockBody))
+                .andExpect(status().isForbidden());
+        mvc.perform(patch(lockPath).header("Authorization", "Bearer " + userToken)
+                        .contentType(MediaType.APPLICATION_JSON).content(lockBody))
+                .andExpect(status().isForbidden());
+        mvc.perform(patch(unlockPath)).andExpect(status().isForbidden());
+
+        mvc.perform(patch(lockPath).header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON).content(lockBody))
+                .andExpect(status().isNoContent());
+        assertThat(jdbc.queryForObject("SELECT status FROM users WHERE id = ?", String.class, userId))
+                .isEqualTo("LOCKED");
+        assertThat(jdbc.queryForObject("SELECT lock_reason FROM users WHERE id = ?", String.class, userId))
+                .isEqualTo(lockReason);
+        assertThat(jdbc.queryForObject("SELECT token_version FROM users WHERE id = ?", Long.class, userId))
+                .isEqualTo(initialTokenVersion);
+        assertThat(notificationCount(userId, "ACCOUNT_LOCKED")).isEqualTo(1);
+        assertThat(notificationField(userId, "ACCOUNT_LOCKED", "title")).isEqualTo("Tài khoản bị khóa");
+        assertThat(notificationField(userId, "ACCOUNT_LOCKED", "content"))
+                .contains("Tài khoản của bạn đã bị khóa", lockReason);
+        mvc.perform(get("/api/admin/accounts/" + userId).header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.lockReason").value(lockReason));
+        mvc.perform(get("/api/users/me").header("Authorization", "Bearer " + userToken))
+                .andExpect(status().isOk());
+        String lockedLogin = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + USER_EMAIL + "\",\"password\":\"" + PASSWORD + "\"}"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        String refreshToken = mapper.readTree(lockedLogin).get("refreshToken").asText();
+        mvc.perform(post("/api/auth/refresh").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refreshToken\":\"" + refreshToken + "\"}"))
+                .andExpect(status().isOk());
+
+        mvc.perform(patch(lockPath).header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON).content(lockBody))
+                .andExpect(status().isNoContent());
+        assertThat(jdbc.queryForObject("SELECT token_version FROM users WHERE id = ?", Long.class, userId))
+                .isEqualTo(initialTokenVersion);
+        assertThat(notificationCount(userId, "ACCOUNT_LOCKED")).isEqualTo(1);
+
+        mvc.perform(patch(unlockPath).header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isNoContent());
+        assertThat(jdbc.queryForObject("SELECT status FROM users WHERE id = ?", String.class, userId))
+                .isEqualTo("ACTIVE");
+        assertThat(jdbc.queryForObject("SELECT lock_reason FROM users WHERE id = ?", String.class, userId))
+                .isNull();
+        assertThat(jdbc.queryForObject("SELECT token_version FROM users WHERE id = ?", Long.class, userId))
+                .isEqualTo(initialTokenVersion);
+        assertThat(notificationCount(userId, "ACCOUNT_UNLOCKED")).isEqualTo(1);
+        assertThat(notificationField(userId, "ACCOUNT_UNLOCKED", "title")).isEqualTo("Tài khoản được mở khóa");
+        assertThat(notificationField(userId, "ACCOUNT_UNLOCKED", "content"))
+                .contains("Tài khoản của bạn đã được mở khóa");
+        mvc.perform(get("/api/admin/accounts/" + userId).header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.lockReason").value(nullValue()));
+        mvc.perform(get("/api/users/me").header("Authorization", "Bearer " + userToken))
+                .andExpect(status().isOk());
+
+        String refreshedToken = login(USER_EMAIL);
+        mvc.perform(get("/api/users/me").header("Authorization", "Bearer " + refreshedToken))
+                .andExpect(status().isOk());
+
+        mvc.perform(patch(unlockPath).header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isNoContent());
+        assertThat(notificationCount(userId, "ACCOUNT_UNLOCKED")).isEqualTo(1);
+    }
+
+    @Test
+    void lockingCancelsPendingAndConfirmedOrdersForEitherRole() throws Exception {
+        long userId = userId(USER_EMAIL);
+        long adminId = userId(ADMIN_EMAIL);
+        long otherId = userId(EMAIL_PREFIX + "listed-0@example.com");
+        Order pendingBuyerOrder = createOrder(userId, adminId, OrderStatus.PENDING);
+        Order confirmedBuyerOrder = createOrder(userId, adminId, OrderStatus.CONFIRMED);
+        Order pendingSellerOrder = createOrder(adminId, userId, OrderStatus.PENDING);
+        Order confirmedSellerOrder = createOrder(adminId, userId, OrderStatus.CONFIRMED);
+        Order shippingOrder = createOrder(userId, adminId, OrderStatus.SHIPPING);
+        Order unrelatedOrder = createOrder(adminId, otherId, OrderStatus.PENDING);
+
+        mvc.perform(patch("/api/admin/accounts/" + userId + "/lock")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"lockReason\":\"Policy violations\"}"))
+                .andExpect(status().isNoContent());
+
+        for (Order cancelled : List.of(
+                pendingBuyerOrder, confirmedBuyerOrder, pendingSellerOrder, confirmedSellerOrder)) {
+            Order result = orders.findById(cancelled.getId()).orElseThrow();
+            assertThat(result.getStatus()).isEqualTo(OrderStatus.CANCELLED);
+            assertThat(result.getCancelSource()).isEqualTo(Order.CancelSource.SYSTEM);
+            assertThat(result.getCancelReason()).contains("Tài khoản", "đã bị khóa");
+            assertThat(result.getCancelledAt()).isNotNull();
+        }
+        assertThat(orders.findById(shippingOrder.getId()).orElseThrow().getStatus())
+                .isEqualTo(OrderStatus.SHIPPING);
+        assertThat(orders.findById(unrelatedOrder.getId()).orElseThrow().getStatus())
+                .isEqualTo(OrderStatus.PENDING);
+        assertThat(notificationCount(userId, "ORDER_CANCELLED")).isEqualTo(4);
+        assertThat(notificationCount(adminId, "ORDER_CANCELLED")).isEqualTo(4);
+
+        mvc.perform(patch("/api/admin/accounts/" + userId + "/unlock")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isNoContent());
+        for (Order cancelled : List.of(
+                pendingBuyerOrder, confirmedBuyerOrder, pendingSellerOrder, confirmedSellerOrder)) {
+            assertThat(orders.findById(cancelled.getId()).orElseThrow().getStatus())
+                    .isEqualTo(OrderStatus.CANCELLED);
+        }
+    }
+
+    @Test
+    void lockingOrUnlockingAnUnknownAccountReturnsNotFound() throws Exception {
+        String lockBody = "{\"lockReason\":\"Policy violations\"}";
+        mvc.perform(patch("/api/admin/accounts/9223372036854775807/lock")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(lockBody))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("ACCOUNT_NOT_FOUND"));
+        mvc.perform(patch("/api/admin/accounts/9223372036854775807/unlock")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("ACCOUNT_NOT_FOUND"));
+    }
+
     private void insertUser(String email, String role, String phone, String fullName) {
         jdbc.update(
                 "INSERT INTO users (email, password_hash, full_name, phone, role, status) "
                         + "VALUES (?, ?, ?, ?, ?, 'ACTIVE')",
                 email, passwordEncoder.encode(PASSWORD), fullName, phone, role);
+    }
+
+    private long notificationCount(long userId, String type) {
+        return jdbc.queryForObject(
+                "SELECT COUNT(*) FROM notifications WHERE user_id = ? AND type = ?",
+                Long.class,
+                userId,
+                type
+        );
+    }
+
+    private String notificationField(long userId, String type, String field) {
+        return jdbc.queryForObject(
+                "SELECT " + field + " FROM notifications WHERE user_id = ? AND type = ?",
+                String.class,
+                userId,
+                type
+        );
     }
 
     private long userId(String email) {
@@ -285,9 +464,13 @@ class AdminAccountApiTest {
         return id;
     }
 
-    private void createOrder(long buyerId, long sellerId) {
+    private Order createOrder(long buyerId, long sellerId) {
+        return createOrder(buyerId, sellerId, OrderStatus.PENDING);
+    }
+
+    private Order createOrder(long buyerId, long sellerId, OrderStatus status) {
         String orderCode = "AA" + UUID.randomUUID().toString().replace("-", "").substring(0, 18);
-        orders.saveAndFlush(new Order(
+        Order order = new Order(
                 orderCode,
                 buyerId,
                 sellerId,
@@ -297,7 +480,14 @@ class AdminAccountApiTest {
                 Order.DeliveryMethod.MEET,
                 BigDecimal.valueOf(5000),
                 LocalDateTime.now().plusDays(2)
-        ));
+        );
+        if (status == OrderStatus.CONFIRMED || status == OrderStatus.SHIPPING) {
+            order.transitionTo(OrderStatus.CONFIRMED, sellerId, null, LocalDateTime.now());
+        }
+        if (status == OrderStatus.SHIPPING) {
+            order.transitionTo(OrderStatus.SHIPPING, sellerId, null, LocalDateTime.now());
+        }
+        return orders.saveAndFlush(order);
     }
 
     private String login(String email) throws Exception {

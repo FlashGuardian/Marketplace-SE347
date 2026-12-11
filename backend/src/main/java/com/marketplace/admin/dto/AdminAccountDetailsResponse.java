@@ -10,6 +10,7 @@ public record AdminAccountDetailsResponse(
         String avatarUrl,
         User.Role role,
         User.Status status,
+        String lockReason,
         long buyingOrderCount,
         long sellingOrderCount,
         long productCount,

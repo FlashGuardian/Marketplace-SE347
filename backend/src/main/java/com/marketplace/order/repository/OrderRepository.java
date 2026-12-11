@@ -24,6 +24,18 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     @Query("select o from Order o where o.id = :id")
     Optional<Order> findByIdForUpdate(@Param("id") Long id);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            select o from Order o
+            where o.status in :statuses
+              and (o.buyerId = :userId or o.sellerId = :userId)
+            order by o.id
+            """)
+    List<Order> findOpenOrdersForUser(
+            @Param("userId") Long userId,
+            @Param("statuses") List<OrderStatus> statuses
+    );
+
     @Query("select o from Order o where o.status = :status and o.expiresAt <= :now")
     List<Order> findExpiredPending(@Param("status") OrderStatus status, @Param("now") LocalDateTime now);
 }
