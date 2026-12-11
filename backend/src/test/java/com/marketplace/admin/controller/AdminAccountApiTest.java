@@ -2,6 +2,8 @@ package com.marketplace.admin.controller;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.marketplace.audit.model.AuditLog;
+import com.marketplace.audit.repository.AuditLogRepository;
 import com.marketplace.order.model.Order;
 import com.marketplace.order.model.OrderStatus;
 import com.marketplace.order.repository.OrderRepository;
@@ -50,6 +52,8 @@ class AdminAccountApiTest {
     private PasswordEncoder passwordEncoder;
     @Autowired
     private ObjectMapper mapper;
+    @Autowired
+    private AuditLogRepository auditLogs;
     @Autowired
     private OrderRepository orders;
     @Autowired
@@ -355,6 +359,14 @@ class AdminAccountApiTest {
         assertThat(notificationField(userId, "ACCOUNT_LOCKED", "title")).isEqualTo("Tài khoản bị khóa");
         assertThat(notificationField(userId, "ACCOUNT_LOCKED", "content"))
                 .contains("Tài khoản của bạn đã bị khóa", lockReason);
+        assertThat(auditForUser(userId))
+                .singleElement()
+                .satisfies(audit -> {
+                    assertThat(audit.getAdminId()).isEqualTo(userId(ADMIN_EMAIL));
+                    assertThat(audit.getAction()).isEqualTo("LOCK_USER");
+                    assertThat(audit.getReason()).isEqualTo(
+                            "Tài khoản bị khóa theo lý do do quản trị viên ghi nhận.");
+                });
         mvc.perform(get("/api/admin/accounts/" + userId).header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.lockReason").value(lockReason));
@@ -375,6 +387,7 @@ class AdminAccountApiTest {
         assertThat(jdbc.queryForObject("SELECT token_version FROM users WHERE id = ?", Long.class, userId))
                 .isEqualTo(initialTokenVersion);
         assertThat(notificationCount(userId, "ACCOUNT_LOCKED")).isEqualTo(1);
+        assertThat(auditForUser(userId)).hasSize(1);
 
         mvc.perform(patch(unlockPath).header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isNoContent());
@@ -388,6 +401,14 @@ class AdminAccountApiTest {
         assertThat(notificationField(userId, "ACCOUNT_UNLOCKED", "title")).isEqualTo("Tài khoản được mở khóa");
         assertThat(notificationField(userId, "ACCOUNT_UNLOCKED", "content"))
                 .contains("Tài khoản của bạn đã được mở khóa");
+        assertThat(auditForUser(userId))
+                .hasSize(2)
+                .anySatisfy(audit -> {
+                    assertThat(audit.getAdminId()).isEqualTo(userId(ADMIN_EMAIL));
+                    assertThat(audit.getAction()).isEqualTo("UNLOCK_USER");
+                    assertThat(audit.getReason()).isEqualTo(
+                            "Tài khoản được mở khóa theo quyết định của quản trị viên.");
+                });
         mvc.perform(get("/api/admin/accounts/" + userId).header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.lockReason").value(nullValue()));
@@ -484,6 +505,13 @@ class AdminAccountApiTest {
                 userId,
                 type
         );
+    }
+
+    private List<AuditLog> auditForUser(long userId) {
+        return auditLogs.findAll().stream()
+                .filter(audit -> audit.getTargetType() == AuditLog.TargetType.USER)
+                .filter(audit -> audit.getTargetId().equals(userId))
+                .toList();
     }
 
     private long userId(String email) {

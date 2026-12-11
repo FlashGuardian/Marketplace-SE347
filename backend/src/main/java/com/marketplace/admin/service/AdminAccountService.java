@@ -3,6 +3,8 @@ package com.marketplace.admin.service;
 import com.marketplace.admin.dto.AdminAccountDetailsResponse;
 import com.marketplace.admin.dto.AdminAccountPage;
 import com.marketplace.admin.dto.AdminAccountResponse;
+import com.marketplace.audit.model.AuditLog;
+import com.marketplace.audit.service.AuditLogService;
 import com.marketplace.auth.model.User;
 import com.marketplace.auth.repository.UserRepository;
 import com.marketplace.notification.model.NotificationType;
@@ -29,6 +31,7 @@ public class AdminAccountService {
     public static final int MAX_SIZE = 50;
 
     private final UserRepository users;
+    private final AuditLogService auditLog;
     private final OrderRepository orders;
     private final OrderStatusService orderStatus;
     private final ProductRepository products;
@@ -37,6 +40,7 @@ public class AdminAccountService {
 
     public AdminAccountService(
             UserRepository users,
+            AuditLogService auditLog,
             OrderRepository orders,
             OrderStatusService orderStatus,
             ProductRepository products,
@@ -44,6 +48,7 @@ public class AdminAccountService {
             NotificationService notifications
     ) {
         this.users = users;
+        this.auditLog = auditLog;
         this.orders = orders;
         this.orderStatus = orderStatus;
         this.products = products;
@@ -109,6 +114,7 @@ public class AdminAccountService {
             return;
         }
 
+        Long adminId = adminId(actorEmail);
         user.lockAccount(reason);
         for (Order order : orders.findOpenOrdersForUser(
                 userId, List.of(OrderStatus.PENDING, OrderStatus.CONFIRMED))) {
@@ -126,16 +132,24 @@ public class AdminAccountService {
                 null,
                 null
         );
+        auditLog.record(
+                adminId,
+                "LOCK_USER",
+                AuditLog.TargetType.USER,
+                userId,
+                "Tài khoản bị khóa theo lý do do quản trị viên ghi nhận."
+        );
     }
 
     @Transactional
-    public void unlockAccount(Long userId) {
+    public void unlockAccount(Long userId, String actorEmail) {
         User user = users.findByIdForUpdate(userId)
                 .orElseThrow(() -> new AdminAccountNotFoundException(userId));
         if (user.getStatus() == User.Status.ACTIVE) {
             return;
         }
 
+        Long adminId = adminId(actorEmail);
         user.unlockAccount();
         notifications.notify(
                 userId,
@@ -144,6 +158,17 @@ public class AdminAccountService {
                 null,
                 null
         );
+        auditLog.record(
+                adminId,
+                "UNLOCK_USER",
+                AuditLog.TargetType.USER,
+                userId,
+                "Tài khoản được mở khóa theo quyết định của quản trị viên."
+        );
+    }
+
+    private Long adminId(String adminEmail) {
+        return users.findByEmail(adminEmail).map(User::getId).orElseThrow();
     }
 
     private static String escapeLikeWildcards(String query) {

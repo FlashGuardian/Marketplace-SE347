@@ -52,8 +52,8 @@ public class AdminAccountController {
     }
 
     @PatchMapping("/{userId}/unlock")
-    public ResponseEntity<Void> unlock(@PathVariable Long userId) {
-        adminAccountService.unlockAccount(userId);
+    public ResponseEntity<Void> unlock(@PathVariable Long userId, Authentication authentication) {
+        adminAccountService.unlockAccount(userId, authentication.getName());
         return ResponseEntity.noContent().build();
     }
 }
