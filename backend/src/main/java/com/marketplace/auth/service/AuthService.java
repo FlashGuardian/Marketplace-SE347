@@ -41,6 +41,10 @@ public class AuthService {
                 .filter(candidate -> passwordEncoder.matches(request.password(), candidate.getPasswordHash()))
                 .orElseThrow(() -> new InvalidCredentialsException());
 
+        if (user.getStatus() == User.Status.LOCKED) {
+            throw new AccountLockedException();
+        }
+
         return createLoginResponse(user, "Login successful");
     }
 
@@ -78,6 +82,9 @@ public class AuthService {
 
             User user = userRepository.findByEmail(claims.getSubject())
                     .orElseThrow(InvalidRefreshTokenException::new);
+            if (user.getStatus() == User.Status.LOCKED) {
+                throw new AccountLockedException();
+            }
             if (!jwtService.hasCurrentTokenVersion(claims, user.getTokenVersion())) {
                 throw new InvalidRefreshTokenException();
             }

@@ -338,6 +338,11 @@ class AdminAccountApiTest {
         String lockBody = "{\"lockReason\":\"" + lockReason + "\"}";
         long initialTokenVersion = jdbc.queryForObject(
                 "SELECT token_version FROM users WHERE id = ?", Long.class, userId);
+        String preLockLogin = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + USER_EMAIL + "\",\"password\":\"" + PASSWORD + "\"}"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        String preLockRefreshToken = mapper.readTree(preLockLogin).get("refreshToken").asText();
 
         mvc.perform(patch(lockPath).contentType(MediaType.APPLICATION_JSON).content(lockBody))
                 .andExpect(status().isForbidden());
@@ -354,7 +359,7 @@ class AdminAccountApiTest {
         assertThat(jdbc.queryForObject("SELECT lock_reason FROM users WHERE id = ?", String.class, userId))
                 .isEqualTo(lockReason);
         assertThat(jdbc.queryForObject("SELECT token_version FROM users WHERE id = ?", Long.class, userId))
-                .isEqualTo(initialTokenVersion);
+                .isEqualTo(initialTokenVersion + 1);
         assertThat(notificationCount(userId, "ACCOUNT_LOCKED")).isEqualTo(1);
         assertThat(notificationField(userId, "ACCOUNT_LOCKED", "title")).isEqualTo("Tài khoản bị khóa");
         assertThat(notificationField(userId, "ACCOUNT_LOCKED", "content"))
@@ -371,21 +376,21 @@ class AdminAccountApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.lockReason").value(lockReason));
         mvc.perform(get("/api/users/me").header("Authorization", "Bearer " + userToken))
-                .andExpect(status().isOk());
-        String lockedLogin = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"" + USER_EMAIL + "\",\"password\":\"" + PASSWORD + "\"}"))
-                .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString();
-        String refreshToken = mapper.readTree(lockedLogin).get("refreshToken").asText();
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error").value("This account has been locked"));
         mvc.perform(post("/api/auth/refresh").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"refreshToken\":\"" + refreshToken + "\"}"))
-                .andExpect(status().isOk());
+                        .content("{\"refreshToken\":\"" + preLockRefreshToken + "\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error").value("This account has been locked"));
 
         mvc.perform(patch(lockPath).header("Authorization", "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON).content(lockBody))
                 .andExpect(status().isNoContent());
         assertThat(jdbc.queryForObject("SELECT token_version FROM users WHERE id = ?", Long.class, userId))
-                .isEqualTo(initialTokenVersion);
+                .isEqualTo(initialTokenVersion + 1);
         assertThat(notificationCount(userId, "ACCOUNT_LOCKED")).isEqualTo(1);
         assertThat(auditForUser(userId)).hasSize(1);
 
@@ -396,7 +401,7 @@ class AdminAccountApiTest {
         assertThat(jdbc.queryForObject("SELECT lock_reason FROM users WHERE id = ?", String.class, userId))
                 .isNull();
         assertThat(jdbc.queryForObject("SELECT token_version FROM users WHERE id = ?", Long.class, userId))
-                .isEqualTo(initialTokenVersion);
+                .isEqualTo(initialTokenVersion + 2);
         assertThat(notificationCount(userId, "ACCOUNT_UNLOCKED")).isEqualTo(1);
         assertThat(notificationField(userId, "ACCOUNT_UNLOCKED", "title")).isEqualTo("Tài khoản được mở khóa");
         assertThat(notificationField(userId, "ACCOUNT_UNLOCKED", "content"))
@@ -413,7 +418,7 @@ class AdminAccountApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.lockReason").value(nullValue()));
         mvc.perform(get("/api/users/me").header("Authorization", "Bearer " + userToken))
-                .andExpect(status().isOk());
+                .andExpect(status().isUnauthorized());
 
         String refreshedToken = login(USER_EMAIL);
         mvc.perform(get("/api/users/me").header("Authorization", "Bearer " + refreshedToken))

@@ -116,11 +116,13 @@ public class User {
     public void lockAccount(String reason) {
         this.status = Status.LOCKED;
         this.lockReason = reason;
+        this.tokenVersion++;
     }
 
     public void unlockAccount() {
         this.status = Status.ACTIVE;
         this.lockReason = null;
+        this.tokenVersion++;
     }
 
     public enum Role {
