@@ -7,6 +7,7 @@ import com.marketplace.admin.service.AdminAccountService;
 import com.marketplace.auth.model.User;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -43,9 +44,10 @@ public class AdminAccountController {
     @PatchMapping("/{userId}/lock")
     public ResponseEntity<Void> lock(
             @PathVariable Long userId,
-            @Valid @RequestBody LockAccountRequest request
+            @Valid @RequestBody LockAccountRequest request,
+            Authentication authentication
     ) {
-        adminAccountService.lockAccount(userId, request.lockReason());
+        adminAccountService.lockAccount(userId, request.lockReason(), authentication.getName());
         return ResponseEntity.noContent().build();
     }
 

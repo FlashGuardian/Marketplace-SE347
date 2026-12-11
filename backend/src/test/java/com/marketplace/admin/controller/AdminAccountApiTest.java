@@ -38,6 +38,7 @@ class AdminAccountApiTest {
 
     private static final String EMAIL_PREFIX = "admin-account-api-test-";
     private static final String ADMIN_EMAIL = EMAIL_PREFIX + "admin@example.com";
+    private static final String OTHER_ADMIN_EMAIL = EMAIL_PREFIX + "other-admin@example.com";
     private static final String USER_EMAIL = EMAIL_PREFIX + "user@example.com";
     private static final String PASSWORD = "12345678";
 
@@ -289,6 +290,39 @@ class AdminAccountApiTest {
         assertThat(jdbc.queryForObject("SELECT status FROM users WHERE id = ?", String.class, userId))
                 .isEqualTo("ACTIVE");
         assertThat(notificationCount(userId, "ACCOUNT_LOCKED")).isZero();
+    }
+
+    @Test
+    void adminsCannotLockThemselvesOrOtherAdmins() throws Exception {
+        insertUser(OTHER_ADMIN_EMAIL, "ADMIN", "0912000003", "Other Admin Fixture");
+        long adminId = userId(ADMIN_EMAIL);
+        long otherAdminId = userId(OTHER_ADMIN_EMAIL);
+        String lockBody = "{\"lockReason\":\"Policy violations\"}";
+
+        for (long targetId : List.of(adminId, otherAdminId)) {
+            mvc.perform(patch("/api/admin/accounts/" + targetId + "/lock")
+                            .header("Authorization", "Bearer " + adminToken)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(lockBody))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.code").value("ACCOUNT_LOCK_NOT_ALLOWED"));
+        }
+
+        assertThat(jdbc.queryForObject("SELECT status FROM users WHERE id = ?", String.class, adminId))
+                .isEqualTo("ACTIVE");
+        assertThat(jdbc.queryForObject("SELECT status FROM users WHERE id = ?", String.class, otherAdminId))
+                .isEqualTo("ACTIVE");
+        assertThat(notificationCount(adminId, "ACCOUNT_LOCKED")).isZero();
+        assertThat(notificationCount(otherAdminId, "ACCOUNT_LOCKED")).isZero();
+
+        jdbc.update("UPDATE users SET status = 'LOCKED' WHERE id = ?", otherAdminId);
+        mvc.perform(patch("/api/admin/accounts/" + otherAdminId + "/lock")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(lockBody))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("ACCOUNT_LOCK_NOT_ALLOWED"));
+        assertThat(notificationCount(otherAdminId, "ACCOUNT_LOCKED")).isZero();
     }
 
     @Test

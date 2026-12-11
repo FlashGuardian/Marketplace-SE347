@@ -97,9 +97,14 @@ public class AdminAccountService {
     }
 
     @Transactional
-    public void lockAccount(Long userId, String reason) {
+    public void lockAccount(Long userId, String reason, String actorEmail) {
         User user = users.findByIdForUpdate(userId)
                 .orElseThrow(() -> new AdminAccountNotFoundException(userId));
+        if (actorEmail == null
+                || user.getRole() == User.Role.ADMIN
+                || user.getEmail().equalsIgnoreCase(actorEmail)) {
+            throw new AdminAccountLockNotAllowedException();
+        }
         if (user.getStatus() == User.Status.LOCKED) {
             return;
         }

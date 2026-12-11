@@ -1,6 +1,7 @@
 package com.marketplace.admin.controller;
 
 import com.marketplace.admin.service.AdminAccountNotFoundException;
+import com.marketplace.admin.service.AdminAccountLockNotAllowedException;
 import com.marketplace.admin.service.InvalidAdminAccountQueryException;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
@@ -30,6 +31,12 @@ public class AdminAccountExceptionHandler {
     public ResponseEntity<Map<String, String>> accountNotFound(AdminAccountNotFoundException exception) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(Map.of("code", "ACCOUNT_NOT_FOUND", "message", exception.getMessage()));
+    }
+
+    @ExceptionHandler(AdminAccountLockNotAllowedException.class)
+    public ResponseEntity<Map<String, String>> accountLockNotAllowed(AdminAccountLockNotAllowedException exception) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(Map.of("code", "ACCOUNT_LOCK_NOT_ALLOWED", "message", exception.getMessage()));
     }
 
     private static ResponseEntity<Map<String, String>> error(String code, String message) {
