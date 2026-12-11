@@ -3,8 +3,11 @@ package com.marketplace.order.service;
 import com.marketplace.order.model.Order;
 import com.marketplace.order.model.OrderStatus;
 import com.marketplace.order.model.OrderStatusHistory;
+import com.marketplace.order.repository.OrderItemRepository;
 import com.marketplace.order.repository.OrderRepository;
 import com.marketplace.order.repository.OrderStatusHistoryRepository;
+import com.marketplace.product.model.Product;
+import com.marketplace.product.repository.MyProductRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -14,12 +17,15 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -34,12 +40,23 @@ class OrderStatusServiceTest {
     @Mock
     private OrderStatusHistoryRepository historyRepository;
 
+    @Mock
+    private OrderItemRepository orderItemRepository;
+
+    @Mock
+    private MyProductRepository productRepository;
+
     private OrderStatusService service;
     private Order order;
 
     @BeforeEach
     void setUp() {
-        service = new OrderStatusService(orderRepository, historyRepository);
+        service = new OrderStatusService(
+                orderRepository,
+                historyRepository,
+                orderItemRepository,
+                productRepository
+        );
         order = new Order(
                 "test-order", 10L, 20L, "Receiver", "0900000000", "Address",
                 Order.DeliveryMethod.MEET, BigDecimal.TEN, LocalDateTime.now().plusDays(2)
@@ -49,6 +66,7 @@ class OrderStatusServiceTest {
 
     @Test
     void acceptsEachDefinedTransitionWithItsActorAndWritesHistory() {
+        when(orderItemRepository.findProductIdsByOrderId(anyLong())).thenReturn(List.of());
         when(historyRepository.save(any(OrderStatusHistory.class))).thenAnswer(invocation -> invocation.getArgument(0));
         assertTransition(OrderStatus.CONFIRMED, 20L, null);
         assertEquals(LocalDateTime.now().getYear(), order.getConfirmedAt().getYear());
@@ -82,10 +100,35 @@ class OrderStatusServiceTest {
         assertTransition(6L, OrderStatus.CONFIRMED, 20L, null);
         assertTransition(6L, OrderStatus.CANCELLED, 20L, "Seller cancel");
         assertEquals(Order.CancelSource.SELLER, order.getCancelSource());
+
+        order = newOrder();
+        when(orderRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(order));
+        assertTransition(7L, OrderStatus.CANCELLED, 20L, "Seller cancel while pending");
+        assertEquals(Order.CancelSource.SELLER, order.getCancelSource());
+    }
+
+    @Test
+    void cancellationAndRejectionReleaseEveryOrderProduct() {
+        when(historyRepository.save(any(OrderStatusHistory.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(orderItemRepository.findProductIdsByOrderId(1L)).thenReturn(List.of(101L, 102L));
+
+        service.transition(1L, 20L, OrderStatus.CANCELLED, "Seller cancellation");
+
+        verify(productRepository).updateStatus(101L, Product.ProductStatus.SELLING.name(), null);
+        verify(productRepository).updateStatus(102L, Product.ProductStatus.SELLING.name(), null);
+
+        Order rejectedOrder = newOrder();
+        when(orderRepository.findByIdForUpdate(2L)).thenReturn(Optional.of(rejectedOrder));
+        when(orderItemRepository.findProductIdsByOrderId(2L)).thenReturn(List.of(201L));
+
+        service.transition(2L, 20L, OrderStatus.REJECTED, "Unavailable");
+
+        verify(productRepository).updateStatus(201L, Product.ProductStatus.SELLING.name(), null);
     }
 
     @Test
     void rejectsInvalidTransitionsActorsAndMissingReasonsWithoutHistory() {
+        when(orderItemRepository.findProductIdsByOrderId(anyLong())).thenReturn(List.of());
         assertThrows(ReasonRequiredException.class, () -> service.transition(
                 1L, 20L, OrderStatus.REJECTED, "  "
         ));

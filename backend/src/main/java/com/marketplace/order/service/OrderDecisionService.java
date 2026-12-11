@@ -27,6 +27,10 @@ public class OrderDecisionService {
         return decide(orderId, sellerEmail, OrderStatus.REJECTED, reason == null ? null : reason.trim());
     }
 
+    public OrderDecisionResponse cancel(Long orderId, String userEmail, String reason) {
+        return decide(orderId, userEmail, OrderStatus.CANCELLED, reason == null ? null : reason.trim());
+    }
+
     private OrderDecisionResponse decide(Long orderId, String sellerEmail, OrderStatus status, String reason) {
         Long sellerId = userRepository.findByEmail(sellerEmail)
                 .map(User::getId)

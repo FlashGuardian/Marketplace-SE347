@@ -31,5 +31,7 @@ Avatar uploads must be JPEG or PNG images of at most 5 MB; the backend validates
 
 - `POST /api/orders/{orderId}/accept` `[Auth required]` - confirms a pending order.
 - `POST /api/orders/{orderId}/reject` `[Auth required]` - rejects a pending order; requires `{ "reason": "..." }` (1-500 non-whitespace characters).
+- `POST /api/orders/{orderId}/cancel` `[Auth required]` - cancels a pending or confirmed order; requires `{ "reason": "..." }` (1-500 non-whitespace characters). Either buyer or seller may cancel.
 
-The user must match the order's `seller_id`; otherwise the request is forbidden. Responses include the order ID, resulting status, rejection reason (if any), and decision timestamp.
+For accept/reject, the user must match the order's `seller_id`; otherwise the request is forbidden. Cancellation is allowed to either party. Responses include the order ID, resulting status, rejection or cancellation reason (if applicable), and decision timestamp.
+Successful cancellation notifies both parties; rejection notifies only the buyer. Both outcomes return the order's products to `SELLING`.

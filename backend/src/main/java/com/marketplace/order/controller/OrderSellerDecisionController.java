@@ -1,5 +1,6 @@
 package com.marketplace.order.controller;
 
+import com.marketplace.order.dto.CancelOrderRequest;
 import com.marketplace.order.dto.OrderDecisionResponse;
 import com.marketplace.order.dto.RejectOrderRequest;
 import com.marketplace.order.service.OrderDecisionService;
@@ -37,6 +38,19 @@ public class OrderSellerDecisionController {
             @Valid @RequestBody RejectOrderRequest request
     ) {
         return ResponseEntity.ok(orderDecisionService.reject(
+                orderId,
+                authentication.getName(),
+                request.reason()
+        ));
+    }
+
+    @PostMapping("/{orderId}/cancel")
+    public ResponseEntity<OrderDecisionResponse> cancel(
+            Authentication authentication,
+            @PathVariable Long orderId,
+            @Valid @RequestBody CancelOrderRequest request
+    ) {
+        return ResponseEntity.ok(orderDecisionService.cancel(
                 orderId,
                 authentication.getName(),
                 request.reason()
