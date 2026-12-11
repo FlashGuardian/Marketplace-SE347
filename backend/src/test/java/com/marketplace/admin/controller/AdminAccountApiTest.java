@@ -64,6 +64,7 @@ class AdminAccountApiTest {
 
     @BeforeEach
     void setUp() throws Exception {
+        auditLogs.deleteAll();
         jdbc.update("DELETE FROM users WHERE email LIKE ?", EMAIL_PREFIX + "%");
         insertUser(ADMIN_EMAIL, "ADMIN", "0912000001", "Admin Account Fixture");
         insertUser(USER_EMAIL, "USER", "0912000002", "Regular Account Fixture");
@@ -92,6 +93,116 @@ class AdminAccountApiTest {
                 .andExpect(status().isForbidden());
         mvc.perform(get("/api/admin/accounts/" + userId).header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void auditLogListIsAdminOnlyPaginatedAndNewestFirst() throws Exception {
+        long adminId = userId(ADMIN_EMAIL);
+        long targetId = userId(USER_EMAIL);
+        for (int i = 0; i < 23; i++) {
+            auditLogs.save(new AuditLog(
+                    adminId,
+                    i % 2 == 0 ? "LOCK_USER" : "UNLOCK_USER",
+                    AuditLog.TargetType.USER,
+                    targetId,
+                    "Thao tác kiểm tra " + i
+            ));
+        }
+        auditLogs.flush();
+
+        mvc.perform(get("/api/admin/audit-logs")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.page").value(1))
+                .andExpect(jsonPath("$.size").value(20))
+                .andExpect(jsonPath("$.totalItems").value(23))
+                .andExpect(jsonPath("$.items.length()").value(20));
+
+        mvc.perform(get("/api/admin/audit-logs"))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/admin/audit-logs").header("Authorization", "Bearer " + userToken))
+                .andExpect(status().isForbidden());
+
+        String firstPage = mvc.perform(get("/api/admin/audit-logs")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .queryParam("size", "10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.page").value(1))
+                .andExpect(jsonPath("$.size").value(10))
+                .andExpect(jsonPath("$.totalItems").value(23))
+                .andExpect(jsonPath("$.totalPages").value(3))
+                .andExpect(jsonPath("$.items.length()").value(10))
+                .andExpect(jsonPath("$.items[0].adminId").value(adminId))
+                .andExpect(jsonPath("$.items[0].targetType").value("USER"))
+                .andExpect(jsonPath("$.items[0].targetId").value(targetId))
+                .andExpect(jsonPath("$.items[0].createdAt").exists())
+                .andReturn().getResponse().getContentAsString();
+        JsonNode items = mapper.readTree(firstPage).get("items");
+        List<Long> ids = ids(items);
+        assertThat(ids).isSortedAccordingTo((left, right) -> right.compareTo(left));
+
+        mvc.perform(get("/api/admin/audit-logs")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .queryParam("page", "2")
+                        .queryParam("size", "10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(10));
+    }
+
+    @Test
+    void auditLogListSupportsSearchAndCombinedFilters() throws Exception {
+        long adminId = userId(ADMIN_EMAIL);
+        long userId = userId(USER_EMAIL);
+        long otherTargetId = userId(EMAIL_PREFIX + "listed-0@example.com");
+        AuditLog match = auditLogs.saveAndFlush(new AuditLog(
+                adminId, "LOCK_USER", AuditLog.TargetType.USER, userId, "Tài khoản bị khóa do vi phạm."
+        ));
+        auditLogs.saveAndFlush(new AuditLog(
+                adminId, "UNLOCK_USER", AuditLog.TargetType.USER, userId, "Đã mở khóa tài khoản."
+        ));
+        auditLogs.saveAndFlush(new AuditLog(
+                adminId, "LOCK_USER", AuditLog.TargetType.USER, otherTargetId, "Tài khoản bị khóa."
+        ));
+
+        mvc.perform(get("/api/admin/audit-logs")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .queryParam("query", "vi phạm")
+                        .queryParam("adminId", String.valueOf(adminId))
+                        .queryParam("targetType", "USER")
+                        .queryParam("targetId", String.valueOf(userId))
+                        .queryParam("from", match.getCreatedAt().minusSeconds(1).toString())
+                        .queryParam("to", match.getCreatedAt().plusSeconds(1).toString())
+                        .queryParam("sortBy", "action")
+                        .queryParam("sortDirection", "ASC"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalItems").value(1))
+                .andExpect(jsonPath("$.items[0].id").value(match.getId()))
+                .andExpect(jsonPath("$.items[0].action").value("LOCK_USER"))
+                .andExpect(jsonPath("$.items[0].reason").value("Tài khoản bị khóa do vi phạm."));
+    }
+
+    @Test
+    void auditLogListRejectsInvalidPaginationFiltersAndSorting() throws Exception {
+        for (String[] query : List.of(
+                new String[]{"page", "0"},
+                new String[]{"size", "51"},
+                new String[]{"adminId", "0"},
+                new String[]{"targetType", "INVALID"},
+                new String[]{"sortBy", "unknown"},
+                new String[]{"sortDirection", "SIDEWAYS"}
+        )) {
+            mvc.perform(get("/api/admin/audit-logs")
+                            .header("Authorization", "Bearer " + adminToken)
+                            .queryParam(query[0], query[1]))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("INVALID_AUDIT_LOG_QUERY"));
+        }
+        mvc.perform(get("/api/admin/audit-logs")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .queryParam("from", "2026-12-12T00:00:00")
+                        .queryParam("to", "2026-12-11T00:00:00"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_AUDIT_LOG_QUERY"));
     }
 
     @Test
