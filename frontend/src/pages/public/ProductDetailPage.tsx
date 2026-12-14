@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Alert, Button, Empty, Spin, Tag, message } from 'antd';
-import { FlagOutlined, MessageOutlined, PictureOutlined, ShoppingCartOutlined } from '@ant-design/icons';
+import { FlagOutlined, PictureOutlined, ShoppingCartOutlined } from '@ant-design/icons';
 import { useNavigate, useParams } from 'react-router-dom';
 import { conditionLabel, formatPrice } from '../../components/common/productLabels';
 import ReportProductModal from '../../components/report/ReportProductModal';
@@ -78,50 +78,61 @@ export default function ProductDetailPage() {
   const current = product.images[selected];
 
   return (
-    <div className="grid gap-6 md:grid-cols-[minmax(0,440px)_1fr]">
-      <div className="space-y-3">
-        <div className="flex h-[440px] w-full items-center justify-center overflow-hidden rounded-xl bg-white text-6xl text-slate-300">
-          {current ? <img src={current.url} alt={product.name} className="max-h-full max-w-full object-contain" /> : <PictureOutlined aria-label="Chưa có ảnh" />}
-        </div>
-        {product.images.length > 1 && (
-          <div className="flex flex-wrap gap-2">
-            {product.images.map((image, index) => (
-              <button key={image.id} type="button" onClick={() => setSelected(index)} aria-label={`Ảnh ${index + 1}`}
-                className={`h-16 w-16 overflow-hidden rounded-lg border-2 p-0 ${index === selected ? 'border-blue-500' : 'border-transparent'}`}>
-                <img src={image.url} alt="" className="h-full w-full object-cover" />
-              </button>
-            ))}
+    <div className="design-page product-detail-page">
+      <div className="page-breadcrumb">Trang chủ <span>/</span> Tìm kiếm <span>/</span> {product.category.name} <span>/</span> {product.name}</div>
+      <div className="product-detail-grid">
+        <div className="product-gallery">
+          <div className="product-main-image">
+            {current ? <img src={current.url} alt={product.name} /> : <PictureOutlined aria-label="Chưa có ảnh" />}
           </div>
-        )}
-      </div>
-
-      <div className="space-y-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <Tag color="green" className="m-0">{conditionLabel(product.conditionLevel)}</Tag>
-          {held ? <Tag color="orange" className="m-0">Đang giữ</Tag> : <Tag color="blue" className="m-0">Đang bán</Tag>}
-          <Tag className="m-0">{product.category.name}</Tag>
+          {product.images.length > 1 && (
+            <div className="product-thumbnails">
+              {product.images.map((image, index) => (
+                <button key={image.id} type="button" onClick={() => setSelected(index)} aria-label={`Ảnh ${index + 1}`}
+                  className={index === selected ? 'selected' : ''}>
+                  <img src={image.url} alt="" />
+                </button>
+              ))}
+            </div>
+          )}
+          <section className="product-description">
+            <h2>Thông tin chi tiết</h2>
+            <p className="whitespace-pre-line">{product.description}</p>
+          </section>
         </div>
-        <h1 className="m-0 text-2xl font-bold">{product.name}</h1>
-        <div className="text-3xl font-bold text-blue-600">{formatPrice(product.price)}</div>
-        <div className="text-sm text-slate-600">
-          <div>Người bán: <strong>{product.seller.fullName}</strong></div>
-          {product.pickupLocation && <div>Địa điểm giao nhận: {product.pickupLocation}</div>}
-          <div>Đăng ngày: {new Date(product.createdAt).toLocaleDateString('vi-VN')}</div>
-        </div>
-        <div>
-          <h2 className="m-0 mb-1 text-base font-semibold">Mô tả</h2>
-          <p className="m-0 whitespace-pre-line">{product.description}</p>
-        </div>
-        {held && <Alert type="warning" showIcon message="Sản phẩm đang được giữ cho một đơn hàng khác." />}
-        <div className="flex flex-wrap gap-2">
-          <Button type="primary" size="large" icon={<ShoppingCartOutlined />} disabled={held || isOwner} loading={adding} onClick={addToCart}>
-            {isOwner ? 'Sản phẩm của bạn' : 'Thêm vào giỏ'}
-          </Button>
-          <Button size="large" icon={<MessageOutlined />} disabled={isOwner} onClick={() => navigate('/chat')}>Chat người bán</Button>
-          <Button size="large" icon={<FlagOutlined />} disabled={isOwner} onClick={openReport}>Báo cáo</Button>
+        <div className="product-info-column">
+          <section className="product-info-card">
+            <div className="flex flex-wrap items-center gap-2">
+              <Tag color="green" className="m-0">{conditionLabel(product.conditionLevel)}</Tag>
+              {held ? <Tag color="orange" className="m-0">Đang giữ</Tag> : <Tag color="blue" className="m-0">Đang bán</Tag>}
+              <Tag className="m-0">{product.category.name}</Tag>
+            </div>
+            <h1>{product.name}</h1>
+            <div className="product-price">{formatPrice(product.price)}</div>
+            <div className="product-meta">
+              <div>Đăng ngày: {new Date(product.createdAt).toLocaleDateString('vi-VN')}</div>
+              {product.pickupLocation && <div>Địa điểm giao nhận: {product.pickupLocation}</div>}
+            </div>
+            {held && <Alert type="warning" showIcon message="Sản phẩm đang được giữ cho một đơn hàng khác." />}
+            <div className="product-actions">
+              <Button type="primary" size="large" icon={<ShoppingCartOutlined />} disabled={held || isOwner} loading={adding} onClick={addToCart}>
+                {isOwner ? 'Sản phẩm của bạn' : 'Thêm vào giỏ'}
+              </Button>
+              <Button size="large" disabled={isOwner} onClick={() => navigate('/chat')}>Chat với người bán</Button>
+              <Button size="large" icon={<FlagOutlined />} disabled={isOwner} onClick={openReport}>Báo cáo sản phẩm</Button>
+            </div>
+          </section>
+          <section className="seller-card">
+            <div className="seller-card-title">Thông tin người bán</div>
+            <div className="seller-card-row">
+              <div className="seller-avatar">{product.seller.fullName.slice(0, 1)}</div>
+              <div><strong>{product.seller.fullName}</strong><div className="seller-muted">Người bán trên Chợ 2hand</div></div>
+            </div>
+            <div className="seller-card-location">{product.pickupLocation || 'Chưa cập nhật địa điểm giao nhận'}</div>
+            <Button block onClick={() => navigate('/search')}>Xem thêm sản phẩm</Button>
+          </section>
         </div>
       </div>
       <ReportProductModal open={reporting} productId={product.id} productName={product.name} onClose={() => setReporting(false)} />
     </div>
-  );
-}
+  );}

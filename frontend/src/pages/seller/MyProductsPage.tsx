@@ -128,7 +128,7 @@ export default function MyProductsPage() {
   ];
 
   return (
-    <div className="space-y-4">
+    <div className="design-page my-products-page">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="m-0 text-2xl font-bold">Sản phẩm của tôi</h1>
         <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate('/sell')}>Đăng bán</Button>
