@@ -101,7 +101,7 @@ export default function EditProductPage() {
   };
 
   return (
-    <div className="mx-auto max-w-2xl space-y-4">
+    <div className="design-page sell-page edit-product-page">
       <h1 className="m-0 text-2xl font-bold">Chỉnh sửa sản phẩm</h1>
       {locked && (
         <Alert type="warning" showIcon message="Sản phẩm đang có đơn hàng"
