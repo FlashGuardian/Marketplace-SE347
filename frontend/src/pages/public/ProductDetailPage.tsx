@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, Button, Empty, Spin, Tag, message } from 'antd';
-import { FlagOutlined, PictureOutlined, ShoppingCartOutlined } from '@ant-design/icons';
-import { useNavigate, useParams } from 'react-router-dom';
+import { FlagOutlined, MessageOutlined, PictureOutlined, ShoppingCartOutlined } from '@ant-design/icons';
+import { useNavigate, useParams, Link } from 'react-router-dom';
 import { conditionLabel, formatPrice } from '../../components/common/productLabels';
 import ReportProductModal from '../../components/report/ReportProductModal';
 import { useAuth } from '../../contexts/useAuth';

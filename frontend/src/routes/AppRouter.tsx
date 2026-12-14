@@ -6,6 +6,7 @@ import AdminRoute from './AdminRoute';
 import HomePage from '../pages/public/HomePage';
 import SearchPage from '../pages/public/SearchPage';
 import ProductDetailPage from '../pages/public/ProductDetailPage';
+import UserReviewsPage from '../pages/public/UserReviewsPage';
 import LoginPage from '../pages/auth/LoginPage';
 import RegisterPage from '../pages/auth/RegisterPage';
 import UserPage from '../pages/user/UserPage';
