@@ -68,7 +68,7 @@ export default function SellPage() {
   };
 
   return (
-    <div className="mx-auto max-w-2xl space-y-4">
+    <div className="design-page sell-page">
       <h1 className="m-0 text-2xl font-bold">Đăng bán sản phẩm</h1>
       {error && <Alert type="error" showIcon message={error} closable onClose={() => setError(null)} />}
       <Form form={form} layout="vertical" onFinish={onFinish} initialValues={{ conditionLevel: 'GOOD' }} requiredMark>

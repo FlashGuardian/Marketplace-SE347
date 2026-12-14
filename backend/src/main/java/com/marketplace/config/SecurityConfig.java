@@ -2,7 +2,9 @@ package com.marketplace.config;
 
 import com.marketplace.auth.service.JwtService;
 import com.marketplace.auth.service.RevokedTokenService;
+import com.marketplace.auth.repository.UserRepository;
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -43,6 +45,7 @@ public class SecurityConfig {
             HttpSecurity http,
             JwtService jwtService,
             RevokedTokenService revokedTokenService,
+            UserRepository userRepository,
             CorsConfigurationSource corsConfigurationSource
     ) throws Exception {
         http
@@ -52,6 +55,10 @@ public class SecurityConfig {
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers("/api/auth/me").authenticated()
+                        .requestMatchers("/api/auth/change-password").authenticated()
+                        .requestMatchers("/api/notifications/**").authenticated()
+                        .requestMatchers("/api/users/**").authenticated()
+                        .requestMatchers("/api/orders/**").authenticated()
                         .requestMatchers("/api/auth/**").permitAll()
 
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
@@ -70,6 +77,10 @@ public class SecurityConfig {
                         .anyRequest().permitAll())
                 .exceptionHandling(exceptions -> exceptions.defaultAuthenticationEntryPointFor(
                         new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
+                        new AntPathRequestMatcher("/api/auth/change-password")
+                )
+                .defaultAuthenticationEntryPointFor(
+                        new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
                         new AntPathRequestMatcher("/api/cart/**")
                 )
                 .defaultAuthenticationEntryPointFor(
@@ -85,11 +96,19 @@ public class SecurityConfig {
                         new AntPathRequestMatcher("/api/reports/**")
                 )
                 .defaultAuthenticationEntryPointFor(
+                        new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
+                        new AntPathRequestMatcher("/api/users/**")
+                )
+                .defaultAuthenticationEntryPointFor(
+                        new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
+                        new AntPathRequestMatcher("/api/orders/**")
+                )
+                .defaultAuthenticationEntryPointFor(
                         new Http403ForbiddenEntryPoint(),
                         AnyRequestMatcher.INSTANCE
                 ))
                 .addFilterBefore(
-                        new JwtAuthenticationFilter(jwtService, revokedTokenService),
+                        new JwtAuthenticationFilter(jwtService, revokedTokenService, userRepository),
                         UsernamePasswordAuthenticationFilter.class
                 );
 
@@ -120,10 +139,16 @@ public class SecurityConfig {
 
         private final JwtService jwtService;
         private final RevokedTokenService revokedTokenService;
+        private final UserRepository userRepository;
 
-        JwtAuthenticationFilter(JwtService jwtService, RevokedTokenService revokedTokenService) {
+        JwtAuthenticationFilter(
+                JwtService jwtService,
+                RevokedTokenService revokedTokenService,
+                UserRepository userRepository
+        ) {
             this.jwtService = jwtService;
             this.revokedTokenService = revokedTokenService;
+            this.userRepository = userRepository;
         }
 
         @Override
@@ -135,10 +160,22 @@ public class SecurityConfig {
             String authorization = request.getHeader("Authorization");
             if (authorization != null && authorization.startsWith("Bearer ")) {
                 String token = authorization.substring(7);
+                Claims claims;
                 try {
-                    Claims claims = jwtService.parseClaims(token);
-                    if ("access".equals(claims.get("tokenType", String.class))
-                            && !revokedTokenService.isRevoked(claims.getId())) {
+                    claims = jwtService.parseClaims(token);
+                } catch (JwtException | IllegalArgumentException exception) {
+                    SecurityContextHolder.clearContext();
+                    filterChain.doFilter(request, response);
+                    return;
+                }
+
+                if ("access".equals(claims.get("tokenType", String.class))
+                        && !revokedTokenService.isRevoked(claims.getId())) {
+                    long currentTokenVersion = userRepository
+                            .findTokenVersionByEmail(claims.getSubject())
+                            .orElse(-1L);
+                    if (currentTokenVersion >= 0
+                            && jwtService.hasCurrentTokenVersion(claims, currentTokenVersion)) {
                         String role = claims.get("role", String.class);
                         UsernamePasswordAuthenticationToken authentication =
                                 new UsernamePasswordAuthenticationToken(
@@ -147,9 +184,9 @@ public class SecurityConfig {
                                         List.of(new SimpleGrantedAuthority("ROLE_" + role))
                                 );
                         SecurityContextHolder.getContext().setAuthentication(authentication);
+                    } else {
+                        SecurityContextHolder.clearContext();
                     }
-                } catch (Exception ignored) {
-                    SecurityContextHolder.clearContext();
                 }
             }
 

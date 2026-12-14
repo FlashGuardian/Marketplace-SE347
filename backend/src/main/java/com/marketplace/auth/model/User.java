@@ -24,11 +24,17 @@ public class User {
     @Column(name = "password_hash", nullable = false, length = 255)
     private String passwordHash;
 
+    @Column(name = "token_version", nullable = false, columnDefinition = "BIGINT DEFAULT 0")
+    private long tokenVersion;
+
     @Column(name = "full_name", nullable = false, length = 100)
     private String fullName;
 
     @Column(name = "phone", nullable = false, length = 15)
     private String phone;
+
+    @Column(name = "avatar_url", length = 500)
+    private String avatarUrl;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "role", nullable = false)
@@ -37,6 +43,9 @@ public class User {
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
     private Status status = Status.ACTIVE;
+
+    @Column(name = "lock_reason", length = 500)
+    private String lockReason;
 
     protected User() {
     }
@@ -62,6 +71,10 @@ public class User {
         return passwordHash;
     }
 
+    public long getTokenVersion() {
+        return tokenVersion;
+    }
+
     public String getFullName() {
         return fullName;
     }
@@ -70,12 +83,46 @@ public class User {
         return phone;
     }
 
+    public String getAvatarUrl() {
+        return avatarUrl;
+    }
+
     public Role getRole() {
         return role;
     }
 
     public Status getStatus() {
         return status;
+    }
+
+    public String getLockReason() {
+        return lockReason;
+    }
+
+    public void updateProfile(String fullName, String phone) {
+        this.fullName = fullName;
+        this.phone = phone;
+    }
+
+    public void updateAvatarUrl(String avatarUrl) {
+        this.avatarUrl = avatarUrl;
+    }
+
+    public void changePassword(String passwordHash) {
+        this.passwordHash = passwordHash;
+        this.tokenVersion++;
+    }
+
+    public void lockAccount(String reason) {
+        this.status = Status.LOCKED;
+        this.lockReason = reason;
+        this.tokenVersion++;
+    }
+
+    public void unlockAccount() {
+        this.status = Status.ACTIVE;
+        this.lockReason = null;
+        this.tokenVersion++;
     }
 
     public enum Role {

@@ -3,8 +3,13 @@ package com.marketplace.order.service;
 import com.marketplace.order.model.Order;
 import com.marketplace.order.model.OrderStatus;
 import com.marketplace.order.model.OrderStatusHistory;
+import com.marketplace.order.repository.OrderItemRepository;
 import com.marketplace.order.repository.OrderRepository;
 import com.marketplace.order.repository.OrderStatusHistoryRepository;
+import com.marketplace.notification.service.OrderNotifier;
+import com.marketplace.product.model.Product;
+import com.marketplace.product.repository.MyProductRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,10 +20,26 @@ public class OrderStatusService {
 
     private final OrderRepository orderRepository;
     private final OrderStatusHistoryRepository historyRepository;
+    private final OrderItemRepository orderItemRepository;
+    private final MyProductRepository productRepository;
+    private OrderNotifier notifier;
 
-    public OrderStatusService(OrderRepository orderRepository, OrderStatusHistoryRepository historyRepository) {
+    public OrderStatusService(
+            OrderRepository orderRepository,
+            OrderStatusHistoryRepository historyRepository,
+            OrderItemRepository orderItemRepository,
+            MyProductRepository productRepository
+    ) {
         this.orderRepository = orderRepository;
         this.historyRepository = historyRepository;
+        this.orderItemRepository = orderItemRepository;
+        this.productRepository = productRepository;
+    }
+
+    /** Tùy chọn để các kiểm thử service không cần khởi chạy Spring. */
+    @Autowired(required = false)
+    void setNotifier(OrderNotifier notifier) {
+        this.notifier = notifier;
     }
 
     @Transactional
@@ -41,7 +62,19 @@ public class OrderStatusService {
         OrderStatusHistory history = new OrderStatusHistory(
                 orderId, from, to, actorUserId, reason, changedAt
         );
-        return historyRepository.save(history);
+        OrderStatusHistory saved = historyRepository.save(history);
+        if (to == OrderStatus.CANCELLED || to == OrderStatus.REJECTED) {
+            orderItemRepository.findProductIdsByOrderId(orderId)
+                    .forEach(productId -> productRepository.updateStatus(
+                            productId,
+                            Product.ProductStatus.SELLING.name(),
+                            null
+                    ));
+        }
+        if (notifier != null) {
+            notifier.onTransition(order, from, to, actorUserId, reason);
+        }
+        return saved;
     }
 
     private void validateActor(Order order, OrderStatus from, OrderStatus to, Long actorUserId) {
@@ -50,10 +83,16 @@ public class OrderStatusService {
                 if (to == OrderStatus.CONFIRMED || to == OrderStatus.REJECTED) {
                     yield actorUserId != null && actorUserId.equals(order.getSellerId());
                 }
-                yield actorUserId == null || actorUserId.equals(order.getBuyerId());
+                if (to == OrderStatus.CANCELLED) {
+                    yield actorUserId == null
+                            || actorUserId.equals(order.getBuyerId())
+                            || actorUserId.equals(order.getSellerId());
+                }
+                yield false;
             }
-            case CONFIRMED -> actorUserId != null
-                    && (actorUserId.equals(order.getBuyerId()) || actorUserId.equals(order.getSellerId()));
+            case CONFIRMED -> (to == OrderStatus.CANCELLED && actorUserId == null)
+                    || (actorUserId != null
+                    && (actorUserId.equals(order.getBuyerId()) || actorUserId.equals(order.getSellerId())));
             case SHIPPING -> actorUserId != null && actorUserId.equals(order.getBuyerId());
             case COMPLETED, REJECTED, CANCELLED -> false;
         };
