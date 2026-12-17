@@ -20,5 +20,6 @@ export interface AuthContextValue {
   isInitializing: boolean;
   login: (credentials: LoginCredentials) => Promise<AuthUser>;
   register: (credentials: RegisterCredentials) => Promise<AuthUser>;
+  updateDisplayName: (displayName: string) => void;
   logout: () => void;
 }

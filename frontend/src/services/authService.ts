@@ -75,6 +75,11 @@ export const authService = {
     getSession(): AuthUser | null {
         try { return JSON.parse(localStorage.getItem(USER_KEY) ?? 'null'); } catch { return null; }
     },
+    updateDisplayName(displayName: string): void {
+        const user = this.getSession();
+        if (!user) return;
+        localStorage.setItem(USER_KEY, JSON.stringify({ ...user, displayName }));
+    },
     logout(): void {
         const token = localStorage.getItem('token');
         const refreshToken = localStorage.getItem('refreshToken');

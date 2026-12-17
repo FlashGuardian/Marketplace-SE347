@@ -16,10 +16,12 @@ apiClient.interceptors.response.use(
     (error) => {
         const status = error.response?.status;
         const data = error.response?.data;
+        const isIncorrectCurrentPassword =
+            error.config?.url === "/auth/change-password" && data?.error === "Invalid email or password";
         const message =
             data?.message ?? data?.error ?? (error.request ? "Không kết nối được máy chủ" : error.message);
 
-        if (status === 401 && window.location.pathname !== "/login") {
+        if (status === 401 && !isIncorrectCurrentPassword && window.location.pathname !== "/login") {
             localStorage.removeItem("token");
             localStorage.removeItem("refreshToken");
             localStorage.removeItem("cho2hand.auth.user");

@@ -25,11 +25,16 @@ export function AuthProvider({ children }: PropsWithChildren) {
     return authenticatedUser;
   }, []);
 
+  const updateDisplayName = useCallback((displayName: string) => {
+    authService.updateDisplayName(displayName);
+    setUser((currentUser) => currentUser ? { ...currentUser, displayName } : currentUser);
+  }, []);
+
   const logout = useCallback(() => {
     authService.logout();
     setUser(null);
   }, []);
 
-  const value = useMemo<AuthContextValue>(() => ({ user, isAuthenticated: Boolean(user), isInitializing, login, register, logout }), [user, isInitializing, login, register, logout]);
+  const value = useMemo<AuthContextValue>(() => ({ user, isAuthenticated: Boolean(user), isInitializing, login, register, updateDisplayName, logout }), [user, isInitializing, login, register, updateDisplayName, logout]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

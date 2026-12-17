@@ -129,3 +129,31 @@ body { background:var(--market-bg); color:var(--market-text); }
  .product-actions { grid-template-columns:1fr; }
  .product-actions .ant-btn:last-child { grid-column:auto; }
 }
+.profile-page { max-width:1100px; margin:0 auto; }
+.profile-heading { margin:0 0 18px; }
+.profile-heading h3 { margin:0 0 4px; color:var(--market-text); }
+.profile-heading .ant-typography { margin-bottom:0; }
+.profile-layout { display:grid; grid-template-columns:260px minmax(0,1fr); gap:18px; align-items:start; }
+.profile-card { background:#fff; border:1px solid var(--market-line); border-radius:8px; padding:22px; }
+.profile-identity { min-height:300px; display:flex; flex-direction:column; align-items:center; text-align:center; }
+.profile-identity > .ant-avatar { margin:6px 0 14px; background:#eaf3ff; color:var(--market-blue); }
+.profile-identity h4 { margin:0 0 4px; color:var(--market-text); }
+.profile-avatar-actions { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:8px; margin-top:18px; }
+.profile-avatar-hint { margin-top:9px; font-size:12px; }
+.profile-details { display:grid; gap:16px; }
+.profile-card-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; }
+.profile-card-heading h4 { margin:0 0 4px; color:var(--market-text); }
+.profile-fields { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:22px 0 0; }
+.profile-fields > div { min-width:0; }
+.profile-fields dt { margin-bottom:6px; color:var(--market-muted); font-size:12px; }
+.profile-fields dd { margin:0; color:var(--market-text); font-size:14px; overflow-wrap:anywhere; }
+.profile-readonly { display:block; margin-top:3px; color:#98a2b3; font-size:11px; }
+.profile-security { min-height:110px; display:flex; align-items:center; }
+.profile-loading { min-height:45vh; display:grid; place-items:center; }
+@media(max-width:720px) {
+ .profile-layout { grid-template-columns:1fr; }
+ .profile-identity { min-height:auto; }
+ .profile-fields { grid-template-columns:1fr; }
+ .profile-card { padding:17px; }
+ .profile-card-heading { align-items:flex-start; flex-direction:column; }
+}
