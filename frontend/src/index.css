@@ -144,7 +144,7 @@ body { background:var(--market-bg); color:var(--market-text); }
 .profile-card-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; }
 .profile-card-heading h4 { margin:0 0 4px; color:var(--market-text); }
 .profile-fields { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:22px 0 0; }
-.profile-fields > div { min-width:0; }
+.profile-fields > div { min-width:0; padding:12px 14px; background:#f7f8fa; border:1px solid #edf0f4; border-radius:6px; }
 .profile-fields dt { margin-bottom:6px; color:var(--market-muted); font-size:12px; }
 .profile-fields dd { margin:0; color:var(--market-text); font-size:14px; overflow-wrap:anywhere; }
 .profile-readonly { display:block; margin-top:3px; color:#98a2b3; font-size:11px; }
