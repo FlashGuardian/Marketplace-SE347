@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Alert, Button, Empty, Spin, Tag, message } from 'antd';
-import { FlagOutlined,  PictureOutlined, ShoppingCartOutlined } from '@ant-design/icons';
+import { FlagOutlined, MessageOutlined, PictureOutlined, ShoppingCartOutlined } from '@ant-design/icons';
 import { useNavigate, useParams } from 'react-router-dom';
 import { conditionLabel, formatPrice } from '../../components/common/productLabels';
 import ReportProductModal from '../../components/report/ReportProductModal';
@@ -136,7 +136,6 @@ export default function ProductDetailPage() {
             <div className="seller-card-location">{product.pickupLocation || 'Chưa cập nhật địa điểm giao nhận'}</div>
             <Button block onClick={() => navigate('/search')}>Xem thêm sản phẩm</Button>
           </section>
-        </div>
         </div>
       </div>
       <ReportProductModal open={reporting} productId={product.id} productName={product.name} onClose={() => setReporting(false)} />
