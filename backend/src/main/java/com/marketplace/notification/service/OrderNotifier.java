@@ -26,8 +26,7 @@ public class OrderNotifier {
     }
 
     /**
-     * @param actorUserId người thực hiện; null là hệ thống (tự hủy đơn quá hạn). Thông báo gửi cho bên còn
-     *                    lại của đơn; nếu hệ thống hoặc Admin làm thì gửi cả hai bên.
+     * @param actorUserId người thực hiện; null là hệ thống (tự hủy đơn quá hạn).
      */
     public void onTransition(Order order, OrderStatus from, OrderStatus to, Long actorUserId, String reason) {
         String code = order.getOrderCode();
@@ -44,8 +43,11 @@ public class OrderNotifier {
                 send(order.getSellerId(), NotificationType.ORDER_COMPLETED, order,
                         "Đơn " + code + " đã hoàn thành.");
             }
-            case CANCELLED -> sendToOthers(order, actorUserId, NotificationType.ORDER_CANCELLED,
-                    "Đơn " + code + " đã bị hủy" + because(reason) + ".");
+            case CANCELLED -> {
+                String content = "Đơn " + code + " đã bị hủy" + because(reason) + ".";
+                send(order.getBuyerId(), NotificationType.ORDER_CANCELLED, order, content);
+                send(order.getSellerId(), NotificationType.ORDER_CANCELLED, order, content);
+            }
             default -> {
                 // PENDING không phải đích của một lần chuyển; không có thông báo.
             }

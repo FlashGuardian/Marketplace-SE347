@@ -46,6 +46,7 @@ public class JwtService {
                 .claim("userId", user.getId())
                 .claim("role", user.getRole().name())
                 .claim("tokenType", tokenType)
+                .claim("tokenVersion", user.getTokenVersion())
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plusMillis(expirationMs)))
                 .signWith(signingKey)
@@ -62,6 +63,15 @@ public class JwtService {
 
     public boolean isRefreshToken(Claims claims) {
         return "refresh".equals(claims.get("tokenType", String.class));
+    }
+
+    public boolean hasCurrentTokenVersion(Claims claims, long currentTokenVersion) {
+        Object tokenVersion = claims.get("tokenVersion");
+        if (tokenVersion == null) {
+            return currentTokenVersion == 0;
+        }
+        return tokenVersion instanceof Number number
+                && number.longValue() == currentTokenVersion;
     }
 
     public long getAccessTokenExpirationMs() {

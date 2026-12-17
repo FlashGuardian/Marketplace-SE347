@@ -2,6 +2,8 @@ package com.marketplace.auth.service;
 
 import com.marketplace.auth.model.LoginRequest;
 import com.marketplace.auth.model.LoginResponse;
+import com.marketplace.auth.model.ChangePasswordRequest;
+import com.marketplace.auth.model.PasswordChangeResponse;
 import com.marketplace.auth.model.RefreshRequest;
 import com.marketplace.auth.model.RegisterRequest;
 import com.marketplace.auth.model.LogoutResponse;
@@ -83,12 +85,30 @@ public class AuthService {
             if (user.getStatus() == User.Status.LOCKED) {
                 throw new AccountLockedException();
             }
-
+            if (!jwtService.hasCurrentTokenVersion(claims, user.getTokenVersion())) {
+                throw new InvalidRefreshTokenException();
+            }
             revokedTokenService.revoke(claims.getId(), claims.getExpiration());
             return createLoginResponse(user, "Token refreshed");
         } catch (JwtException | IllegalArgumentException exception) {
             throw new InvalidRefreshTokenException();
         }
+    }
+
+    public PasswordChangeResponse changePassword(String email, ChangePasswordRequest request) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(InvalidCredentialsException::new);
+
+        if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
+            throw new InvalidCredentialsException();
+        }
+        if (passwordEncoder.matches(request.newPassword(), user.getPasswordHash())) {
+            throw new PasswordReuseException();
+        }
+
+        user.changePassword(passwordEncoder.encode(request.newPassword()));
+        userRepository.save(user);
+        return new PasswordChangeResponse("Password changed successfully. Please sign in again.");
     }
 
     public LogoutResponse logout(String accessToken, LogoutRequest request) {

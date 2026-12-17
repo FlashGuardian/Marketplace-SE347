@@ -22,4 +22,6 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     @Modifying(clearAutomatically = true)
     @Query(value = "update products set status = :to where id in (:ids) and status = :from", nativeQuery = true)
     int updateStatusIfCurrent(@Param("ids") Collection<Long> ids, @Param("from") String from, @Param("to") String to);
+
+    long countBySellerId(Long sellerId);
 }

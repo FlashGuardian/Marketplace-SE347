@@ -8,7 +8,7 @@ import MiniCart from '../components/cart/MiniCart';
 export default function MainLayout() {
   const { user, isAuthenticated, logout } = useAuth(); const navigate = useNavigate();
   return <div className="app-shell">
-    <header className="site-header"><div className="site-header-inner">
+    <header className="site-header"><div className="site-header-inner figma-header-inner">
       <div className="flex flex-wrap items-center gap-5"><Link to="/" className="brand">Chợ 2hand</Link><div className="min-w-[220px] flex-1"><Input size="large" placeholder="Tìm sản phẩm..." prefix={<SearchOutlined />} onPressEnter={(e) => navigate(`/search?q=${encodeURIComponent(e.currentTarget.value)}`)} /></div><Space size={12}>
         {user?.role !== 'ADMIN' && (isAuthenticated
           ? <MiniCart />

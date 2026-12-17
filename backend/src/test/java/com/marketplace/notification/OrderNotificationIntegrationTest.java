@@ -61,6 +61,22 @@ class OrderNotificationIntegrationTest {
     }
 
     @Test
+    void aUserCancellationNotifiesBothParties() {
+        orderStatusService.transition(orderId, BUYER, OrderStatus.CANCELLED, "Đổi ý");
+
+        assertThat(of(BUYER)).extracting(Notification::getType).containsExactly("ORDER_CANCELLED");
+        assertThat(of(SELLER)).extracting(Notification::getType).containsExactly("ORDER_CANCELLED");
+    }
+
+    @Test
+    void aRejectionNotifiesOnlyTheBuyer() {
+        orderStatusService.transition(orderId, SELLER, OrderStatus.REJECTED, "Không còn hàng");
+
+        assertThat(of(BUYER)).extracting(Notification::getType).containsExactly("ORDER_REJECTED");
+        assertThat(of(SELLER)).isEmpty();
+    }
+
+    @Test
     void aRejectedTransitionLeavesNoNotificationBehind() {
         try {
             orderStatusService.transition(orderId, BUYER, OrderStatus.CONFIRMED, null);

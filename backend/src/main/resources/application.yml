@@ -16,10 +16,10 @@ spring:
       hibernate:
         dialect: org.hibernate.dialect.MySQLDialect
         format_sql: true
-    servlet:
-      multipart:
-        max-file-size: 5MB
-        max-request-size: 30MB
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 30MB
 
 server:
   port: 8080
@@ -33,3 +33,4 @@ app:
     refresh-token-expiration-ms: ${JWT_REFRESH_EXPIRATION_MS:604800000}
   upload:
     dir: ${UPLOAD_DIR:uploads}
+    user-avatar-dir: ${USER_AVATAR_UPLOAD_DIR:uploads/user_avatar}
