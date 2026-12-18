@@ -10,6 +10,7 @@ import LoginPage from '../pages/auth/LoginPage';
 import RegisterPage from '../pages/auth/RegisterPage';
 import UserPage from '../pages/user/UserPage';
 import ProfilePage from '../pages/user/ProfilePage';
+import MyOrdersPage from '../pages/user/MyOrdersPage';
 import AdminPage from '../pages/admin/AdminPage';
 import AdminCategoriesPage from '../pages/admin/AdminCategoriesPage';
 import AdminAuditLogsPage from '../pages/admin/AdminAuditLogsPage';
@@ -28,7 +29,7 @@ export default function AppRouter() { return <BrowserRouter><Routes>
     <Route index element={<HomePage />} /><Route path="search" element={<SearchPage />} /><Route path="products/:productId" element={<ProductDetailPage />} />
     <Route path="login" element={<LoginPage />} /><Route path="register" element={<RegisterPage />} />
     <Route element={<ProtectedRoute allowedRoles={['USER']} />}>
-      <Route path="cart" element={<CartPage />} /><Route path="checkout" element={<UserPage />} /><Route path="sell" element={<SellPage />} /><Route path="my-products" element={<MyProductsPage />} /><Route path="my-products/:productId/edit" element={<EditProductPage />} /><Route path="my-orders" element={<UserPage />} /><Route path="chat" element={<UserPage />} /><Route path="notifications" element={<NotificationsPage />} /><Route path="profile" element={<ProfilePage />} /><Route path="change-password" element={<UserPage />} />
+      <Route path="cart" element={<CartPage />} /><Route path="checkout" element={<UserPage />} /><Route path="sell" element={<SellPage />} /><Route path="my-products" element={<MyProductsPage />} /><Route path="my-products/:productId/edit" element={<EditProductPage />} /><Route path="my-orders" element={<MyOrdersPage />} /><Route path="chat" element={<UserPage />} /><Route path="notifications" element={<NotificationsPage />} /><Route path="profile" element={<ProfilePage />} /><Route path="change-password" element={<UserPage />} />
     </Route>
     <Route path="403" element={<ForbiddenPage />} />
   </Route>
