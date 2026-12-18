@@ -20,6 +20,9 @@ import ForbiddenPage from '../pages/errors/ForbiddenPage';
 import NotFoundPage from '../pages/errors/NotFoundPage';
 import CartPage from '../pages/cart/CartPage';
 import NotificationsPage from '../pages/notification/NotificationsPage';
+import CheckoutPage from '../pages/order/CheckoutPage';
+import MyOrdersPage from '../pages/order/MyOrdersPage';
+import OrderDetailPage from '../pages/order/OrderDetailPage';
 import SellPage from '../pages/seller/SellPage';
 import MyProductsPage from '../pages/seller/MyProductsPage';
 import EditProductPage from '../pages/seller/EditProductPage';
@@ -30,7 +33,11 @@ export default function AppRouter() { return <BrowserRouter><Routes>
     <Route index element={<HomePage />} /><Route path="search" element={<SearchPage />} /><Route path="products/:productId" element={<ProductDetailPage />} />
     <Route path="login" element={<LoginPage />} /><Route path="register" element={<RegisterPage />} />
     <Route element={<ProtectedRoute allowedRoles={['USER']} />}>
+
+      <Route path="cart" element={<CartPage />} /><Route path="checkout" element={<CheckoutPage />} /><Route path="sell" element={<SellPage />} /><Route path="my-products" element={<MyProductsPage />} /><Route path="my-products/:productId/edit" element={<EditProductPage />} /><Route path="my-orders" element={<MyOrdersPage />} /><Route path="my-orders/purchases/:purchaseId" element={<OrderDetailPage />} /><Route path="my-orders/parts/:partId" element={<OrderDetailPage />} /><Route path="chat" element={<UserPage />} /><Route path="notifications" element={<NotificationsPage />} /><Route path="profile" element={<ProfilePage />} /><Route path="change-password" element={<UserPage />} />
+
       <Route path="cart" element={<CartPage />} /><Route path="checkout" element={<UserPage />} /><Route path="sell" element={<SellPage />} /><Route path="my-products" element={<MyProductsPage />} /><Route path="my-products/:productId/edit" element={<EditProductPage />} /><Route path="my-orders" element={<MyOrdersPage />} /><Route path="chat" element={<UserPage />} /><Route path="notifications" element={<NotificationsPage />} /><Route path="profile" element={<ProfilePage />} /><Route path="change-password" element={<UserPage />} />
+
     </Route>
     <Route path="403" element={<ForbiddenPage />} />
   </Route>

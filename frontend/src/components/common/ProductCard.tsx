@@ -10,6 +10,7 @@ export default function ProductCard({ product }: { product: ProductListItem }) {
   const navigate = useNavigate();
   const held = product.status === 'HELD';
   const open = () => navigate(`/products/${product.id}`);
+  const buyNow = () => navigate(`/checkout?productId=${product.id}`);
 
   return (
     <Card hoverable onClick={open} data-testid="product-card" styles={{ body: { display: 'flex', flexDirection: 'column', gap: 8 } }}>
@@ -30,7 +31,7 @@ export default function ProductCard({ product }: { product: ProductListItem }) {
         <Tag color="green" className="m-0">{conditionLabel(product.conditionLevel)}</Tag>
         <Tooltip title={held ? 'Sản phẩm đang được giữ cho một đơn hàng khác.' : ''}>
           <span onClick={(event) => event.stopPropagation()}>
-            <Button type="primary" disabled={held} onClick={open}>Mua ngay</Button>
+            <Button type="primary" disabled={held} onClick={buyNow}>Mua ngay</Button>
           </span>
         </Tooltip>
       </div>

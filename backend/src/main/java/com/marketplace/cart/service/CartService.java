@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -136,6 +137,11 @@ public class CartService {
                     return new CartPreviewResponse.Item(product.getId(), product.getName(), product.getPrice());
                 })
                 .toList());
+    }
+
+    @Transactional
+    public void removeItems(Long userId, Collection<Long> productIds) {
+        cartItemRepository.deleteByUserIdAndProductIdIn(userId, productIds);
     }
 
     private User getUser(String email) {

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Alert, Button, Empty, Spin, Tag, message } from 'antd';
-import { FlagOutlined,  PictureOutlined, ShoppingCartOutlined } from '@ant-design/icons';
+import { FlagOutlined, MessageOutlined, PictureOutlined, ShoppingCartOutlined } from '@ant-design/icons';
 import { useNavigate, useParams } from 'react-router-dom';
 import { conditionLabel, formatPrice } from '../../components/common/productLabels';
 import ReportProductModal from '../../components/report/ReportProductModal';
@@ -113,12 +113,17 @@ export default function ProductDetailPage() {
               <div>Đăng ngày: {new Date(product.createdAt).toLocaleDateString('vi-VN')}</div>
               {product.pickupLocation && <div>Địa điểm giao nhận: {product.pickupLocation}</div>}
             </div>
+            <div>
+              <h2 className="m-0 mb-1 text-base font-semibold">Mô tả</h2>
+              <p className="m-0 whitespace-pre-line">{product.description}</p>
+            </div>
             {held && <Alert type="warning" showIcon message="Sản phẩm đang được giữ cho một đơn hàng khác." />}
             <div className="product-actions">
               <Button type="primary" size="large" icon={<ShoppingCartOutlined />} disabled={held || isOwner} loading={adding} onClick={addToCart}>
                 {isOwner ? 'Sản phẩm của bạn' : 'Thêm vào giỏ'}
               </Button>
-              <Button size="large" disabled={isOwner} onClick={() => navigate('/chat')}>Chat với người bán</Button>
+              <Button size="large" disabled={held || isOwner} onClick={() => navigate(`/checkout?productId=${product.id}`)}>Mua ngay</Button>
+              <Button size="large" icon={<MessageOutlined />} disabled={isOwner} onClick={() => navigate('/chat')}>Chat với người bán</Button>
               <Button size="large" icon={<FlagOutlined />} disabled={isOwner} onClick={openReport}>Báo cáo sản phẩm</Button>
             </div>
           </section>

@@ -18,16 +18,16 @@ public class OrderItem {
     @Column(name = "id")
     private Long id;
 
-    @Column(name = "order_id", nullable = false)
+    @Column(name = "order_id", nullable = false, updatable = false)
     private Long orderId;
 
-    @Column(name = "product_id", nullable = false)
+    @Column(name = "product_id", nullable = false, updatable = false)
     private Long productId;
 
-    @Column(name = "product_name", nullable = false, length = 200)
+    @Column(name = "product_name", nullable = false, length = 200, updatable = false)
     private String productName;
 
-    @Column(name = "unit_price", nullable = false, precision = 12, scale = 0)
+    @Column(name = "unit_price", nullable = false, precision = 12, scale = 0, updatable = false)
     private BigDecimal unitPrice;
 
     protected OrderItem() {
