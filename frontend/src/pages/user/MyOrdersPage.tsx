@@ -300,7 +300,7 @@ export default function MyOrdersPage() {
 
     if (order.status === 'REJECTED' || order.status === 'CANCELLED') {
       actions.push(
-        <Button key="reason" size="small" type="link" onClick={() => showReason(order)}>
+        <Button key="reason" size="small"  onClick={() => showReason(order)}>
           Xem lý do
         </Button>,
       );
