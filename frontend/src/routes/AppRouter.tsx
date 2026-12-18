@@ -14,6 +14,7 @@ import MyOrdersPage from '../pages/user/MyOrdersPage';
 import AdminPage from '../pages/admin/AdminPage';
 import AdminCategoriesPage from '../pages/admin/AdminCategoriesPage';
 import AdminAuditLogsPage from '../pages/admin/AdminAuditLogsPage';
+import AdminReportsPage from '../pages/admin/AdminReportsPage';
 import AdminRelatedOrderPage from '../pages/admin/AdminRelatedOrderPage';
 import ForbiddenPage from '../pages/errors/ForbiddenPage';
 import NotFoundPage from '../pages/errors/NotFoundPage';
@@ -34,7 +35,7 @@ export default function AppRouter() { return <BrowserRouter><Routes>
     <Route path="403" element={<ForbiddenPage />} />
   </Route>
   <Route element={<AdminRoute />}><Route path="admin" element={<AdminLayout />}>
-    <Route index element={<Navigate to="statistics" replace />} /><Route path="dashboard" element={<Navigate to="statistics" replace />} /><Route path="accounts" element={<AdminPage />} /><Route path="categories" element={<AdminCategoriesPage />} /><Route path="audit-logs" element={<AdminAuditLogsPage />} /><Route path="products" element={<AdminProductsPage />} /><Route path="reports" element={<AdminPage />} /><Route path="statistics" element={<AdminPage />} /><Route path="reports/:reportId/orders/:orderId" element={<AdminRelatedOrderPage />} />
+    <Route index element={<Navigate to="statistics" replace />} /><Route path="dashboard" element={<Navigate to="statistics" replace />} /><Route path="accounts" element={<AdminPage />} /><Route path="categories" element={<AdminCategoriesPage />} /><Route path="audit-logs" element={<AdminAuditLogsPage />} /><Route path="products" element={<AdminProductsPage />} /><Route path="reports" element={<AdminReportsPage />} /><Route path="statistics" element={<AdminPage />} /><Route path="reports/:reportId/orders/:orderId" element={<AdminRelatedOrderPage />} />
   </Route></Route>
   <Route path="*" element={<NotFoundPage />} />
 </Routes></BrowserRouter>; }

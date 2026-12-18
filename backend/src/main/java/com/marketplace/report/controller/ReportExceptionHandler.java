@@ -14,7 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /** Lỗi của API báo cáo theo định dạng tài liệu {code, message, fields?}; chỉ áp dụng cho ReportController. */
-@RestControllerAdvice(assignableTypes = ReportController.class)
+@RestControllerAdvice(assignableTypes = {ReportController.class, AdminReportController.class})
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class ReportExceptionHandler {
 

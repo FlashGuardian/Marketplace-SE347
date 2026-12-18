@@ -131,4 +131,34 @@ public class Report {
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
+
+    public ReportResult getResult() {
+        return result;
+    }
+
+    public ReportAction getActionTaken() {
+        return actionTaken;
+    }
+
+    public Long getHandledBy() {
+        return handledBy;
+    }
+
+    public String getHandlerNote() {
+        return handlerNote;
+    }
+
+    public LocalDateTime getHandledAt() {
+        return handledAt;
+    }
+
+    /** UC21: Admin ghi kết quả xử lý, chuyển báo cáo sang RESOLVED. */
+    public void resolve(Long adminId, ReportResult result, ReportAction action, String note) {
+        this.status = ReportStatus.RESOLVED;
+        this.result = result;
+        this.actionTaken = action;
+        this.handledBy = adminId;
+        this.handlerNote = note;
+        this.handledAt = LocalDateTime.now();
+    }
 }
