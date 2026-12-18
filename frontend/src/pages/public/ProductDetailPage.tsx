@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Alert, Button, Empty, Spin, Tag, message } from 'antd';
 import { FlagOutlined, MessageOutlined, PictureOutlined, ShoppingCartOutlined } from '@ant-design/icons';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { conditionLabel, formatPrice } from '../../components/common/productLabels';
 import ReportProductModal from '../../components/report/ReportProductModal';
 import { useAuth } from '../../contexts/useAuth';
+import { chatService, readChatError } from '../../services/chatService';
 import { cartService } from '../../services/cartService';
 import { apiErrorMessage, productService, type ProductDetail } from '../../services/productService';
 
@@ -19,6 +20,7 @@ export default function ProductDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState(0);
   const [adding, setAdding] = useState(false);
+  const [chatting, setChatting] = useState(false);
   const [reporting, setReporting] = useState(false);
 
   useEffect(() => {
@@ -44,6 +46,23 @@ export default function ProductDetailPage() {
       return;
     }
     setReporting(true);
+  };
+
+  const openChat = async () => {
+    if (!product) return;
+    if (!user) {
+      navigate('/login');
+      return;
+    }
+    setChatting(true);
+    try {
+      const conversationId = await chatService.start(product.seller.id);
+      navigate(`/chat?c=${conversationId}&product=${product.id}`);
+    } catch (e) {
+      message.error(readChatError(e));
+    } finally {
+      setChatting(false);
+    }
   };
 
   const addToCart = async () => {
@@ -123,7 +142,7 @@ export default function ProductDetailPage() {
                 {isOwner ? 'Sản phẩm của bạn' : 'Thêm vào giỏ'}
               </Button>
               <Button size="large" disabled={held || isOwner} onClick={() => navigate(`/checkout?productId=${product.id}`)}>Mua ngay</Button>
-              <Button size="large" icon={<MessageOutlined />} disabled={isOwner} onClick={() => navigate('/chat')}>Chat với người bán</Button>
+              <Button size="large" icon={<MessageOutlined />} disabled={isOwner} loading={chatting} onClick={openChat}>Chat với người bán</Button>
               <Button size="large" icon={<FlagOutlined />} disabled={isOwner} onClick={openReport}>Báo cáo sản phẩm</Button>
             </div>
           </section>
@@ -131,7 +150,7 @@ export default function ProductDetailPage() {
             <div className="seller-card-title">Thông tin người bán</div>
             <div className="seller-card-row">
               <div className="seller-avatar">{product.seller.fullName.slice(0, 1)}</div>
-              <div><strong>{product.seller.fullName}</strong><div className="seller-muted">Người bán trên Chợ 2hand</div></div>
+              <div><strong>{product.seller.fullName}</strong><div className="seller-muted">Người bán trên Chợ 2hand · <Link to={`/users/${product.seller.id}/reviews`}>Xem đánh giá</Link></div></div>
             </div>
             <div className="seller-card-location">{product.pickupLocation || 'Chưa cập nhật địa điểm giao nhận'}</div>
             <Button block onClick={() => navigate('/search')}>Xem thêm sản phẩm</Button>

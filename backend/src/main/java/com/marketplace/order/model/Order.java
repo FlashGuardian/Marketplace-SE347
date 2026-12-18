@@ -199,20 +199,12 @@ public class Order {
         return createdAt;
     }
 
-    public BigDecimal getTotalAmount() {
-        return totalAmount;
-    }
-
     public LocalDateTime getConfirmedAt() {
         return confirmedAt;
     }
 
     public LocalDateTime getCompletedAt() {
         return completedAt;
-    }
-
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
     }
 
     public void transitionTo(OrderStatus status, Long actorUserId, String reason, LocalDateTime changedAt) {

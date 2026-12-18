@@ -46,8 +46,25 @@ export const orderService = {
     const response = await apiClient.get<OrderStatusHistory[]>(`/orders/parts/${partId}/history`);
     return response.data;
   },
+
+  list: async (party: OrderParty): Promise<MyOrder[]> =>
+    (await apiClient.get<MyOrder[]>('/orders/mine', { params: { party } })).data,
+  accept: async (orderId: number): Promise<void> => {
+    await apiClient.post(`/orders/${orderId}/accept`);
+  },
+  reject: async (orderId: number, reason: string): Promise<void> => {
+    await apiClient.post(`/orders/${orderId}/reject`, { reason });
+  },
+  cancel: async (orderId: number, reason: string): Promise<void> => {
+    await apiClient.post(`/orders/${orderId}/cancel`, { reason });
+  },
+  ship: async (orderId: number): Promise<void> => {
+    await apiClient.post(`/orders/${orderId}/ship`);
+  },
+  markReceived: async (orderId: number): Promise<void> => {
+    await apiClient.post(`/orders/${orderId}/received`);
+  },
 };
-=======
 
 export type OrderParty = 'BUYER' | 'SELLER';
 export type OrderStatus =
@@ -76,26 +93,6 @@ export interface MyOrder {
   cancelReason: string | null;
   items: OrderItem[];
 }
-
-export const orderService = {
-  list: async (party: OrderParty): Promise<MyOrder[]> =>
-    (await apiClient.get<MyOrder[]>('/orders/mine', { params: { party } })).data,
-  accept: async (orderId: number): Promise<void> => {
-    await apiClient.post(`/orders/${orderId}/accept`);
-  },
-  reject: async (orderId: number, reason: string): Promise<void> => {
-    await apiClient.post(`/orders/${orderId}/reject`, { reason });
-  },
-  cancel: async (orderId: number, reason: string): Promise<void> => {
-    await apiClient.post(`/orders/${orderId}/cancel`, { reason });
-  },
-  ship: async (orderId: number): Promise<void> => {
-    await apiClient.post(`/orders/${orderId}/ship`);
-  },
-  markReceived: async (orderId: number): Promise<void> => {
-    await apiClient.post(`/orders/${orderId}/received`);
-  },
-};
 
 export function readOrderError(error: unknown): string {
   const value = error as {

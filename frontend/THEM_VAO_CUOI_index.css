@@ -1,0 +1,39 @@
+/* ===== Thống kê Admin: biểu đồ ===== */
+.stats-chart-card { background:#fff; border:1px solid var(--market-line); border-radius:10px; padding:18px 20px; height:100%; }
+.stats-chart-title { font-weight:600; margin-bottom:12px; color:var(--market-text); }
+.stats-donut-wrap { display:flex; align-items:center; gap:20px; flex-wrap:wrap; }
+.stats-donut { width:150px; height:150px; flex:none; }
+.stats-donut circle { transition:stroke-dasharray .4s ease; }
+.stats-donut-total { font-size:26px; font-weight:700; fill:var(--market-text); }
+.stats-donut-caption { font-size:11px; fill:var(--market-muted); }
+.stats-legend { list-style:none; margin:0; padding:0; flex:1; min-width:170px; display:grid; gap:7px; }
+.stats-legend li { display:flex; align-items:center; gap:8px; font-size:13px; }
+.stats-dot { width:10px; height:10px; border-radius:50%; flex:none; }
+.stats-legend-label { flex:1; color:var(--market-muted); }
+.stats-legend-pct { width:38px; text-align:right; color:var(--market-muted); font-size:12px; }
+.stats-bars { display:grid; gap:12px; }
+.stats-bar-row { display:grid; grid-template-columns:84px 1fr 32px; align-items:center; gap:10px; font-size:13px; }
+.stats-bar-label { color:var(--market-muted); }
+.stats-bar-track { height:12px; background:#eef1f6; border-radius:999px; overflow:hidden; }
+.stats-bar-fill { height:100%; border-radius:999px; transition:width .4s ease; }
+.stats-bar-value { text-align:right; }
+.stats-chart-footer { margin-top:12px; font-size:12px; color:var(--market-muted); }
+
+/* ===== Banner trang chủ ===== */
+.home-hero { position:relative; overflow:hidden; display:grid; gap:24px; align-items:center; border-radius:20px; padding:36px 40px;
+  background:linear-gradient(115deg,#f2f7ff 0%,#dcebff 52%,#bcd7ff 100%); border:1px solid #d6e6ff; }
+.home-hero::before { content:""; position:absolute; width:340px; height:340px; border-radius:50%; right:-90px; top:-130px; background:radial-gradient(circle,rgba(36,121,232,.22),rgba(36,121,232,0) 70%); }
+.home-hero::after { content:""; position:absolute; width:260px; height:260px; border-radius:50%; left:34%; bottom:-150px; background:radial-gradient(circle,rgba(255,255,255,.85),rgba(255,255,255,0) 70%); }
+.home-hero > * { position:relative; z-index:1; }
+.home-hero-title { margin:12px 0 0; font-size:40px; line-height:1.15; font-weight:800; color:#16294d; letter-spacing:-.5px; }
+.home-hero-title span { color:var(--market-blue); }
+.home-hero-perks { display:flex; flex-wrap:wrap; gap:8px; margin:16px 0 20px; }
+.home-hero-perks span { background:rgba(255,255,255,.75); border:1px solid #cfe0fb; color:#2b4a7d; border-radius:999px; padding:3px 12px; font-size:13px; }
+.hero-collage { position:relative; width:310px; height:210px; }
+.hero-card { position:absolute; background:#fff; border-radius:14px; padding:6px; box-shadow:0 14px 30px rgba(22,41,77,.20); overflow:hidden; }
+.hero-card img { width:100%; height:100%; object-fit:cover; border-radius:9px; display:block; }
+.hero-card.a { width:150px; height:150px; left:0; top:38px; transform:rotate(-7deg); }
+.hero-card.b { width:140px; height:176px; left:88px; top:0; transform:rotate(4deg); z-index:2; }
+.hero-card.c { width:128px; height:128px; right:0; top:70px; transform:rotate(9deg); z-index:1; }
+.hero-badge { position:absolute; z-index:3; left:36px; bottom:-4px; background:var(--market-blue); color:#fff; border-radius:999px; padding:5px 14px; font-size:13px; font-weight:600; box-shadow:0 8px 18px rgba(36,121,232,.4); }
+@media (max-width:767px) { .home-hero { padding:24px; } .home-hero-title { font-size:30px; } .hero-collage { display:none; } }

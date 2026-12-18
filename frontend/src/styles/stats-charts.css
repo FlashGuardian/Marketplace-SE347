@@ -1,0 +1,22 @@
+/* ===== Thống kê Admin: biểu đồ ===== */
+.stats-chart-card { background:#fff; border:1px solid var(--market-line); border-radius:10px; padding:18px 20px; height:100%; }
+.stats-chart-title { font-weight:600; margin-bottom:12px; color:var(--market-text); }
+.stats-donut-wrap { display:flex; align-items:center; gap:20px; flex-wrap:wrap; }
+.stats-donut { width:150px; height:150px; flex:none; }
+.stats-donut circle { transition:stroke-dasharray .4s ease; }
+.stats-donut-total { font-size:26px; font-weight:700; fill:var(--market-text); }
+.stats-donut-caption { font-size:11px; fill:var(--market-muted); }
+.stats-legend { list-style:none; margin:0; padding:0; flex:1; min-width:170px; max-width:300px; display:grid; gap:7px; }
+.stats-legend li { display:flex; align-items:center; gap:8px; font-size:13px; }
+.stats-dot { width:10px; height:10px; border-radius:50%; flex:none; }
+.stats-legend-label { flex:1; color:var(--market-muted); }
+.stats-legend-pct { width:38px; text-align:right; color:var(--market-muted); font-size:12px; }
+.stats-bars { display:grid; gap:12px; }
+.stats-bar-row { display:grid; grid-template-columns:84px 1fr 32px; align-items:center; gap:10px; font-size:13px; }
+.stats-bar-label { color:var(--market-muted); }
+.stats-bar-track { height:12px; background:#eef1f6; border-radius:999px; overflow:hidden; }
+.stats-bar-fill { height:100%; border-radius:999px; transition:width .4s ease; }
+.stats-bar-value { text-align:right; }
+.stats-chart-footer { margin-top:12px; font-size:12px; color:var(--market-muted); }
+
+.stats-chart-footer strong { color:var(--market-text); font-size:15px; }
