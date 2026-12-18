@@ -56,6 +56,12 @@ export const authService = {
             const { data } = await apiClient.post<AuthResponse>('/auth/login', { email, password });
             return saveSession(data);
         } catch (error) {
+            const status = (error as { status?: number } | null)?.status;
+
+            if (status === 401) {
+                throw new Error('Email hoặc mật khẩu không chính xác.');
+            }
+
             throw new Error(getErrorMessage(error, 'Đăng nhập thất bại.'));
         }
     },
