@@ -23,6 +23,10 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 
     long countBySellerId(Long sellerId);
 
+    List<Order> findByBuyerIdOrderByCreatedAtDescIdDesc(Long buyerId);
+
+    List<Order> findBySellerIdOrderByCreatedAtDescIdDesc(Long sellerId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select o from Order o where o.id = :id")
     Optional<Order> findByIdForUpdate(@Param("id") Long id);

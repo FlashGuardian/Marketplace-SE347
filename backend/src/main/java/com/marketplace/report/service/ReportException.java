@@ -42,4 +42,12 @@ public class ReportException extends RuntimeException {
         return new ReportException(HttpStatus.CONFLICT, "DUPLICATE_PENDING_REPORT",
                 "Bạn đã báo cáo đối tượng này và báo cáo vẫn đang chờ xử lý.");
     }
+
+    public static ReportException reportNotFound() {
+        return new ReportException(HttpStatus.NOT_FOUND, "REPORT_NOT_FOUND", "Không tìm thấy báo cáo.");
+    }
+
+    public static ReportException alreadyHandled() {
+        return new ReportException(HttpStatus.CONFLICT, "REPORT_ALREADY_HANDLED", "Báo cáo này đã được xử lý.");
+    }
 }

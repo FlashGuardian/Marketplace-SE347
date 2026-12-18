@@ -161,7 +161,14 @@ Filtering, searching, pagination, and sorting are performed by the backend; the 
 
 </details>
 
-## Seller order decisions
+## User order list and decisions
+
+<details>
+<summary><code>GET /api/orders/mine?party=BUYER</code> `[Auth required]`</summary>
+
+Lists orders where the authenticated user is a buyer. Set `party=SELLER` to list orders where the user is the seller. Results are ordered newest first and include order code, status and Vietnamese status label, total, expiry/completion timestamps, cancellation or rejection reason, and product snapshot names and prices.
+
+</details>
 
 <details>
 <summary><code>POST /api/orders/{orderId}/accept</code> `[Auth required]`</summary>
@@ -181,6 +188,20 @@ Rejects a pending order and requires `{ "reason": "..." }` (1-500 non-whitespace
 <summary><code>POST /api/orders/{orderId}/cancel</code> `[Auth required]`</summary>
 
 Cancels a pending or confirmed order and requires `{ "reason": "..." }` (1-500 non-whitespace characters). Either buyer or seller may cancel. Successful cancellation notifies both parties and returns the product to `SELLING`.
+
+</details>
+
+<details>
+<summary><code>POST /api/orders/{orderId}/ship</code> `[Auth required]`</summary>
+
+Moves a confirmed order to `SHIPPING`. Only the order's seller may perform this action.
+
+</details>
+
+<details>
+<summary><code>POST /api/orders/{orderId}/received</code> `[Auth required]`</summary>
+
+Confirms receipt and moves a shipping order to `COMPLETED`. Only the order's buyer may perform this action.
 
 </details>
 

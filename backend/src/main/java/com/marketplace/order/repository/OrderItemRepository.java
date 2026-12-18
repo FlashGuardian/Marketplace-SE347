@@ -16,4 +16,6 @@ public interface OrderItemRepository extends JpaRepository<OrderItem, Long> {
 
     @Query("select item.productId from OrderItem item where item.orderId = :orderId")
     List<Long> findProductIdsByOrderId(@Param("orderId") Long orderId);
+
+    List<OrderItem> findByOrderIdInOrderByIdAsc(Collection<Long> orderIds);
 }

@@ -56,4 +56,20 @@ public class OrderSellerDecisionController {
                 request.reason()
         ));
     }
+
+    @PostMapping("/{orderId}/ship")
+    public ResponseEntity<OrderDecisionResponse> ship(
+            Authentication authentication,
+            @PathVariable Long orderId
+    ) {
+        return ResponseEntity.ok(orderDecisionService.ship(orderId, authentication.getName()));
+    }
+
+    @PostMapping("/{orderId}/received")
+    public ResponseEntity<OrderDecisionResponse> markReceived(
+            Authentication authentication,
+            @PathVariable Long orderId
+    ) {
+        return ResponseEntity.ok(orderDecisionService.markReceived(orderId, authentication.getName()));
+    }
 }

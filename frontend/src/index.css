@@ -157,3 +157,32 @@ body { background:var(--market-bg); color:var(--market-text); }
  .profile-card { padding:17px; }
  .profile-card-heading { align-items:flex-start; flex-direction:column; }
 }
+.my-orders-page { max-width:1200px; margin:0 auto; }
+.my-orders-heading h3 { margin:0 0 4px; color:var(--market-text); }
+.my-orders-heading .ant-typography { margin-bottom:16px; }
+.my-orders-page > .ant-tabs { margin-bottom:0; }
+.my-orders-page > .ant-tabs .ant-tabs-tab { padding:11px 16px; }
+.my-orders-filters { max-width:100%; overflow-x:auto; margin:8px 0 14px; background:#fff; border:1px solid var(--market-line); }
+.my-orders-filters .ant-segmented-item { white-space:nowrap; }
+.my-orders-filters.ant-segmented .ant-segmented-item-selected {
+  color:var(--market-blue) !important;
+  background:#eef5ff !important;
+  border:1px solid #eaf3ff;
+}
+.my-orders-filters.ant-segmented .ant-segmented-thumb { background:#eef5ff; border:1px solid #eaf3ff; }
+.my-orders-filters .ant-segmented-item,
+.my-orders-filters .ant-segmented-item-label {
+  transition-duration: 0s !important;
+  transition-delay: 0s !important;
+}
+.my-orders-filters .ant-segmented-thumb {
+  transition-duration: 1ms !important;
+  transition-delay: 0s !important;
+}
+.my-orders-error { margin-bottom:12px; }
+.my-orders-table { background:#fff; border:1px solid var(--market-line); border-radius:8px; overflow:hidden; }
+.my-orders-table .ant-table-thead > tr > th { background:#f8f9fb; color:#536176; font-size:12px; }
+.my-orders-table .ant-table-cell { padding:12px 14px; font-size:13px; }
+.my-orders-products { display:grid; gap:4px; }
+.my-orders-expiry { font-size:11px; }
+.my-orders-note { margin-top:12px; }
