@@ -2,7 +2,9 @@ package com.marketplace.order.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.marketplace.order.model.Order;
+import com.marketplace.order.model.OrderItem;
 import com.marketplace.order.model.OrderStatus;
+import com.marketplace.order.repository.OrderItemRepository;
 import com.marketplace.order.repository.OrderRepository;
 import com.marketplace.order.repository.OrderStatusHistoryRepository;
 import com.marketplace.order.service.OrderStatusService;
@@ -20,6 +22,7 @@ import java.util.UUID;
 import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -38,6 +41,9 @@ class OrderSellerDecisionApiTest {
     private OrderRepository orderRepository;
 
     @Autowired
+    private OrderItemRepository orderItemRepository;
+
+    @Autowired
     private OrderStatusHistoryRepository historyRepository;
 
     @Autowired
@@ -45,6 +51,9 @@ class OrderSellerDecisionApiTest {
 
     @Test
     void sellerDecisionEndpointsRequireAuthentication() throws Exception {
+        mockMvc.perform(get("/api/orders/mine"))
+                .andExpect(status().isUnauthorized());
+
         mockMvc.perform(post("/api/orders/1/accept"))
                 .andExpect(status().isUnauthorized());
 
@@ -61,6 +70,37 @@ class OrderSellerDecisionApiTest {
                                 {"reason":"Changed my mind"}
                                 """))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void userCanListOrdersAsBuyerOrSellerWithOrderItemSnapshots() throws Exception {
+        RegisteredUser buyer = registerUser();
+        RegisteredUser seller = registerUser();
+        Order order = createOrder(buyer.userId(), seller.userId());
+        orderItemRepository.saveAndFlush(new OrderItem(
+                order.getId(), 42L, "Tai nghe Sony", BigDecimal.valueOf(450_000)
+        ));
+
+        mockMvc.perform(get("/api/orders/mine")
+                        .header("Authorization", bearer(buyer.accessToken())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].orderId").value(order.getId()))
+                .andExpect(jsonPath("$[0].orderCode").value(order.getOrderCode()))
+                .andExpect(jsonPath("$[0].statusLabel").value("Chờ xác nhận"))
+                .andExpect(jsonPath("$[0].items[0].productName").value("Tai nghe Sony"))
+                .andExpect(jsonPath("$[0].items[0].unitPrice").value(450_000));
+
+        mockMvc.perform(get("/api/orders/mine")
+                        .param("party", "SELLER")
+                        .header("Authorization", bearer(seller.accessToken())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].orderId").value(order.getId()));
+
+        mockMvc.perform(get("/api/orders/mine")
+                        .param("party", "SELLER")
+                        .header("Authorization", bearer(buyer.accessToken())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isEmpty());
     }
 
     @Test
@@ -193,6 +233,36 @@ class OrderSellerDecisionApiTest {
         assertEquals(OrderStatus.PENDING, unchanged.getStatus());
         assertNull(unchanged.getCancelReason());
         assertNull(unchanged.getCancelSource());
+    }
+
+    @Test
+    void onlySellerCanShipAndOnlyBuyerCanConfirmReceipt() throws Exception {
+        RegisteredUser seller = registerUser();
+        RegisteredUser buyer = registerUser();
+        Order order = createOrder(buyer.userId(), seller.userId());
+        orderStatusService.transition(order.getId(), seller.userId(), OrderStatus.CONFIRMED, null);
+
+        mockMvc.perform(post("/api/orders/{orderId}/ship", order.getId())
+                        .header("Authorization", bearer(buyer.accessToken())))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("ACTOR_NOT_ALLOWED"));
+
+        mockMvc.perform(post("/api/orders/{orderId}/ship", order.getId())
+                        .header("Authorization", bearer(seller.accessToken())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("SHIPPING"));
+
+        mockMvc.perform(post("/api/orders/{orderId}/received", order.getId())
+                        .header("Authorization", bearer(seller.accessToken())))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("ACTOR_NOT_ALLOWED"));
+
+        mockMvc.perform(post("/api/orders/{orderId}/received", order.getId())
+                        .header("Authorization", bearer(buyer.accessToken())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("COMPLETED"));
+
+        assertEquals(OrderStatus.COMPLETED, orderRepository.findById(order.getId()).orElseThrow().getStatus());
     }
 
     private RegisteredUser registerUser() throws Exception {

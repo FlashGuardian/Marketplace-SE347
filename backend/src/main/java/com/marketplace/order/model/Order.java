@@ -130,6 +130,10 @@ public class Order {
         return orderCode;
     }
 
+    public BigDecimal getTotalAmount() {
+        return totalAmount;
+    }
+
     public Long getBuyerId() {
         return buyerId;
     }
@@ -168,6 +172,10 @@ public class Order {
 
     public LocalDateTime getCompletedAt() {
         return completedAt;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
     }
 
     public void transitionTo(OrderStatus status, Long actorUserId, String reason, LocalDateTime changedAt) {

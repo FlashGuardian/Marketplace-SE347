@@ -31,11 +31,19 @@ public class OrderDecisionService {
         return decide(orderId, userEmail, OrderStatus.CANCELLED, reason == null ? null : reason.trim());
     }
 
-    private OrderDecisionResponse decide(Long orderId, String sellerEmail, OrderStatus status, String reason) {
-        Long sellerId = userRepository.findByEmail(sellerEmail)
+    public OrderDecisionResponse ship(Long orderId, String sellerEmail) {
+        return decide(orderId, sellerEmail, OrderStatus.SHIPPING, null);
+    }
+
+    public OrderDecisionResponse markReceived(Long orderId, String buyerEmail) {
+        return decide(orderId, buyerEmail, OrderStatus.COMPLETED, null);
+    }
+
+    private OrderDecisionResponse decide(Long orderId, String actorEmail, OrderStatus status, String reason) {
+        Long actorId = userRepository.findByEmail(actorEmail)
                 .map(User::getId)
                 .orElseThrow(InvalidCredentialsException::new);
-        OrderStatusHistory history = orderStatusService.transition(orderId, sellerId, status, reason);
+        OrderStatusHistory history = orderStatusService.transition(orderId, actorId, status, reason);
         return OrderDecisionResponse.from(history);
     }
 }
