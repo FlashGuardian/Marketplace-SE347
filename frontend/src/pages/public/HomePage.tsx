@@ -1,6 +1,7 @@
+import '../../styles/home-hero.css';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Button, Empty, Pagination, Skeleton, Tag } from 'antd';
-import { ArrowRightOutlined, ShoppingOutlined } from '@ant-design/icons';
+import { ArrowRightOutlined } from '@ant-design/icons';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import ProductCard from '../../components/common/ProductCard';
 import { catalogService } from '../../services/catalogService';
@@ -51,16 +52,22 @@ export default function HomePage() {
 
   return (
     <div className="space-y-8">
-      <section className="grid items-center gap-6 rounded-2xl bg-blue-50 p-8 md:grid-cols-[1fr_1fr_auto]">
+      <section className="home-hero md:grid-cols-[1.1fr_1fr_auto]">
         <div>
           <Tag color="blue">GÓC ĐỒ CŨ • GIÁ SINH VIÊN</Tag>
-          <h1 className="mb-2 mt-3 text-3xl font-bold leading-tight text-slate-800 md:text-4xl">Đồ bạn cần.<br />Giá bạn thích.</h1>
+          <h1 className="home-hero-title">Đồ bạn cần.<br /><span>Giá bạn thích.</span></h1>
         </div>
         <div>
-          <p className="text-lg text-slate-500">Mua bán đồ đã qua sử dụng, kết nối cùng cộng đồng sinh viên ngay quanh bạn.</p>
+          <p className="text-lg text-slate-600">Mua bán đồ đã qua sử dụng, kết nối cùng cộng đồng sinh viên ngay quanh bạn.</p>
+          <div className="home-hero-perks"><span>Giáo trình</span><span>Đồ điện tử</span><span>Đồ dùng ký túc xá</span></div>
           <Button type="primary" size="large" onClick={() => navigate('/search')}>Khám phá ngay <ArrowRightOutlined /></Button>
         </div>
-        <div className="hidden h-36 w-48 items-center justify-center rounded-xl bg-blue-100 text-6xl text-blue-400 md:flex"><ShoppingOutlined /></div>
+        <div className="hero-collage hidden md:block" aria-hidden="true">
+          <div className="hero-card a"><img src="/images/products/desk-lamp.jpg" alt="" /></div>
+          <div className="hero-card c"><img src="/images/products/bicycle.jpg" alt="" /></div>
+          <div className="hero-card b"><img src="/images/products/data-structures.jpg" alt="" /></div>
+          <span className="hero-badge">Giá sinh viên</span>
+        </div>
       </section>
 
       <section>

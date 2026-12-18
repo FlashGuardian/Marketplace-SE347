@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, App as AntdApp, Button, Form, Input } from 'antd';
+import { App as AntdApp, Button, Form, Input } from 'antd';
 import { LockOutlined, MailOutlined } from '@ant-design/icons';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/useAuth';
