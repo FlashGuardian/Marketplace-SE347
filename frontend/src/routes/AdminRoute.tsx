@@ -7,6 +7,6 @@ export default function AdminRoute() {
   const location = useLocation();
   if (isInitializing) return <div className="grid min-h-[50vh] place-items-center"><Spin size="large" tip="Đang kiểm tra quyền truy cập..." /></div>;
   if (!isAuthenticated) return <Navigate to="/login" replace state={{ from: location }} />;
-  if (user?.role !== 'ADMIN') return <Navigate to="/403" replace />;
+  if (user?.role !== 'ADMIN') return <Navigate to="/" replace />;
   return <Outlet />;
 }
