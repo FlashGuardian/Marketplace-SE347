@@ -3,6 +3,7 @@ package com.marketplace.config;
 import com.marketplace.auth.service.JwtService;
 import com.marketplace.auth.service.RevokedTokenService;
 import com.marketplace.auth.repository.UserRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
@@ -17,6 +18,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.Http403ForbiddenEntryPoint;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
@@ -32,11 +34,13 @@ import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 @Configuration
 public class SecurityConfig {
@@ -47,7 +51,8 @@ public class SecurityConfig {
             JwtService jwtService,
             RevokedTokenService revokedTokenService,
             UserRepository userRepository,
-            CorsConfigurationSource corsConfigurationSource
+            CorsConfigurationSource corsConfigurationSource,
+            AuthenticationEntryPoint reviewAuthenticationEntryPoint
     ) throws Exception {
         http
                 .csrf(csrf -> csrf.disable())
@@ -55,6 +60,7 @@ public class SecurityConfig {
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> authorize
+                        .requestMatchers(HttpMethod.GET, "/api/users/*/reviews").permitAll()
                         .requestMatchers("/api/auth/me").authenticated()
                         .requestMatchers("/api/auth/change-password").authenticated()
                         .requestMatchers("/api/notifications/**").authenticated()
@@ -78,7 +84,16 @@ public class SecurityConfig {
                                 "/v3/api-docs/**"
                         ).permitAll()
                         .anyRequest().permitAll())
-                .exceptionHandling(exceptions -> exceptions.defaultAuthenticationEntryPointFor(
+                .exceptionHandling(exceptions -> exceptions
+                .defaultAuthenticationEntryPointFor(
+                        reviewAuthenticationEntryPoint,
+                        new AntPathRequestMatcher("/api/orders/*/reviews", "POST")
+                )
+                .defaultAuthenticationEntryPointFor(
+                        reviewAuthenticationEntryPoint,
+                        new AntPathRequestMatcher("/api/orders/*/reviews/mine", "GET")
+                )
+                .defaultAuthenticationEntryPointFor(
                         new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
                         new AntPathRequestMatcher("/api/auth/change-password")
                 )
@@ -124,6 +139,19 @@ public class SecurityConfig {
                 );
 
         return http.build();
+    }
+
+    @Bean
+    public AuthenticationEntryPoint reviewAuthenticationEntryPoint(ObjectMapper objectMapper) {
+        return (request, response, exception) -> {
+            response.setStatus(HttpStatus.UNAUTHORIZED.value());
+            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+            response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+            objectMapper.writeValue(response.getOutputStream(), Map.of(
+                    "code", "UNAUTHORIZED",
+                    "message", "Bạn cần đăng nhập để thực hiện thao tác này."
+            ));
+        };
     }
 
     @Bean
